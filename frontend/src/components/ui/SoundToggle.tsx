@@ -1,46 +1,48 @@
 import { useEffect, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { journeyStore, notifyJourney, subscribeJourney } from "../../state/journeyStore";
+import {
+  experienceStore,
+  notifyExperience,
+  subscribeExperience,
+} from "../../state/experienceStore";
 import { waterAudio } from "../../utils/audio";
 
-/**
- * Sound toggle button — strictly OFF by default.
- */
 export default function SoundToggle() {
-  const [enabled, setEnabled] = useState(() => journeyStore.soundEnabled);
+  const [enabled, setEnabled] = useState(() => experienceStore.soundEnabled);
 
   useEffect(() => {
-    return subscribeJourney(() => {
-      setEnabled(journeyStore.soundEnabled);
+    return subscribeExperience(() => {
+      setEnabled(experienceStore.soundEnabled);
     });
   }, []);
 
   const toggle = () => {
-    const next = !journeyStore.soundEnabled;
-    journeyStore.soundEnabled = next;
+    const next = !experienceStore.soundEnabled;
+    experienceStore.soundEnabled = next;
     if (next) {
       waterAudio.startAmbient();
       waterAudio.playDrop();
     } else {
       waterAudio.stopAmbient();
     }
-    notifyJourney();
+    notifyExperience();
   };
 
   return (
     <button
       type="button"
+      data-cursor-hover
       onClick={toggle}
       aria-pressed={enabled}
-      aria-label={enabled ? "Mute ambient water sound" : "Enable calm water sound"}
-      className="pointer-events-auto inline-flex cursor-pointer items-center gap-2 rounded-full border border-lavender/30 bg-night/55 px-4 py-2 text-xs font-medium text-snow backdrop-blur-md transition hover:border-lavender/70 hover:bg-deep/75 focus-visible:outline-2 focus-visible:outline-majorelle"
+      aria-label={enabled ? "Mute ambient sound" : "Enable ambient sound"}
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#16103a]/12 bg-[#f7f7fc] px-3 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#5b2ee5]/40 hover:bg-[#efe9ff]/60"
     >
       {enabled ? (
-        <Volume2 size={15} className="text-lavender" aria-hidden="true" />
+        <Volume2 size={14} className="text-[#ff6b4a]" aria-hidden="true" />
       ) : (
-        <VolumeX size={15} className="text-lavender/70" aria-hidden="true" />
+        <VolumeX size={14} className="text-[#5d5780]" aria-hidden="true" />
       )}
-      <span>{enabled ? "Sound: On" : "Sound: Off"}</span>
+      <span>{enabled ? "On" : "Audio"}</span>
     </button>
   );
 }

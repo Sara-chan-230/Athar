@@ -18,6 +18,7 @@ export function isWebGLAvailable(): boolean {
 interface BoundaryProps {
   fallback: ReactNode;
   children: ReactNode;
+  onError?: () => void;
 }
 
 interface BoundaryState {
@@ -32,7 +33,7 @@ export class WebGLErrorBoundary extends Component<BoundaryProps, BoundaryState> 
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo): void {
-    // Fallback UI handles non-WebGL environments gracefully
+    this.props.onError?.();
   }
 
   render(): ReactNode {

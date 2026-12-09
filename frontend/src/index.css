@@ -1,80 +1,101 @@
 @import "tailwindcss";
 
 @theme {
-  /* Brand Palette - Strictly limited to the official tokens */
-  --color-night: #1A1033;
-  --color-deep: #2D1B69;
-  --color-majorelle: #5B2EE5;
-  --color-lavender: #C4B5FD;
-  --color-blush: #F9A8D4;
-  --color-coral: #FF6B6B;
-  --color-snow: #F8F7FF;
-  --color-mist: #E9E5FF;
+  --color-night: #0b0820;
+  --color-ink: #f4f1ff;
+  --color-mute: #a9a3d6;
+  --color-vio: #6b4df0;
+  --color-cor: #ff6b4a;
+  --color-majorelle: #5b2ee5;
+  --color-cream: #ffffff;
+  --color-cream-ink: #16103a;
+  --color-cream-mute: #6b6590;
 
-  --font-display: "Sora", ui-sans-serif, system-ui, -apple-system, sans-serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: "Space Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Space Grotesk", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+:root {
+  --bg: #0b0820;
+  --ink: #f4f1ff;
+  --mute: #a9a3d6;
+  --vio: #6b4df0;
+  --cor: #ff6b4a;
+  --line: rgba(255, 255, 255, 0.14);
 }
 
 @layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
   html {
-    direction: ltr;
-    font-family: var(--font-sans);
-    background-color: var(--color-night);
-    color: var(--color-snow);
-    overflow-x: hidden;
+    scroll-padding-top: env(safe-area-inset-top, 0px);
+    overflow-x: clip;
   }
 
   body {
     margin: 0;
-    font-weight: 300;
-    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-display);
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
-  h1, h2, h3, h4 {
-    font-family: var(--font-display);
-    font-weight: 700;
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--vio);
+    outline-offset: 3px;
+    border-radius: 0.5rem;
   }
 }
 
-/* Accessible focus indicator across dark and light sections */
-:focus-visible {
-  outline: 2px solid var(--color-majorelle);
-  outline-offset: 3px;
-  border-radius: 0.5rem;
+.light-surface {
+  --bg: #ffffff;
+  --ink: #16103a;
+  --mute: #5d5780;
+  --line: rgba(22, 16, 58, 0.12);
+  background: #ffffff;
+  color: #16103a;
 }
 
-/* Subtle water shimmer border helper for mist stories section */
-.water-edge-reflection {
-  background: linear-gradient(
-    90deg,
-    rgba(196, 181, 253, 0.35) 0%,
-    rgba(233, 229, 255, 0) 14%,
-    rgba(233, 229, 255, 0) 86%,
-    rgba(196, 181, 253, 0.35) 100%
-  );
+/* Clip out only the native dot above the letter 'i' so the 3D Orange Ball replaces it seamlessly */
+.i-dotless-stem {
+  display: inline-block;
+  clip-path: inset(30% 0 0 0);
 }
 
-@keyframes starPulse {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.82;
-    box-shadow: 0 0 10px 2px rgba(255, 107, 107, 0.55);
+/* Guarantee decorative fixed 3D overlay never intercepts clicks or hovers on page links/buttons */
+#travelling-ball-layer,
+#travelling-ball-layer * {
+  pointer-events: none !important;
+}
+
+@keyframes pinPulse {
+  0% {
+    transform: scale(0.75);
+    opacity: 0.75;
   }
-  50% {
-    transform: scale(1.28);
-    opacity: 1;
-    box-shadow: 0 0 20px 6px rgba(255, 107, 107, 0.85);
+  100% {
+    transform: scale(3.1);
+    opacity: 0;
   }
 }
 
-.coral-star-pulse {
-  animation: starPulse 3.2s ease-in-out infinite;
+.pin-halo {
+  animation: pinPulse 2.2s ease-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .coral-star-pulse {
+  .pin-halo {
     animation: none;
   }
 }
