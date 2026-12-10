@@ -6,7 +6,6 @@ import AtharLogo from "./AtharLogo";
 const ROUTE_LABELS: Record<string, string> = {
   "/": "Home",
   "/about": "About Athar",
-  "/how-it-works": "How It Works",
   "/campaigns": "Campaigns",
   "/faq": "FAQ",
   "/contact": "Contact",

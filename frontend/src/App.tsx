@@ -2,7 +2,6 @@ import { Navigate, Route, Routes } from "react-router-dom";
 import PageTransition from "./components/ui/PageTransition";
 import Home from "./pages/Home";
 import AboutPage from "./pages/AboutPage";
-import HowItWorksPage from "./pages/HowItWorksPage";
 import FaqPage from "./pages/FaqPage";
 import ContactPage from "./pages/ContactPage";
 import PrivacyPage from "./pages/PrivacyPage";
@@ -17,7 +16,6 @@ export default function App() {
         <Routes location={displayLocation}>
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<AboutPage />} />
-          <Route path="/how-it-works" element={<HowItWorksPage />} />
           <Route path="/faq" element={<FaqPage />} />
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />

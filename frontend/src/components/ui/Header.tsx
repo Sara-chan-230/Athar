@@ -19,26 +19,20 @@ export const MENU_PAGES = [
     subtitle: "Human presence & zero-fee field accountability",
   },
   {
-    to: "/how-it-works",
-    num: "03",
-    label: "How it works",
-    subtitle: "Three simple steps turning compassion into impact",
-  },
-  {
     to: "/campaigns",
-    num: "04",
+    num: "03",
     label: "Campaigns",
     subtitle: "Donation & volunteer initiatives across Morocco",
   },
   {
     to: "/faq",
-    num: "05",
+    num: "04",
     label: "FAQ",
     subtitle: "Answers on transparency & community verification",
   },
   {
     to: "/contact",
-    num: "06",
+    num: "05",
     label: "Contact",
     subtitle: "Reach our coordination desk directly",
   },
@@ -57,23 +51,29 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
     setMenuOpen(false);
   }, [location.pathname]);
 
-  // Adapt logo and trigger contrast seamlessly between dark hero/map and white editorial sections
+  // Adapt logo and trigger contrast seamlessly across dark and light sections on all routes
   useEffect(() => {
-    if (location.pathname !== "/") {
-      setOverLight(true);
-      return;
-    }
-
     let rafId = 0;
     const detectSurface = () => {
       rafId = 0;
-      const sections = document.querySelectorAll<HTMLElement>("main section[id]");
+      const sections = document.querySelectorAll<HTMLElement>(
+        "main section[id], main section[data-header-theme]"
+      );
       const probeY = 38;
-      let nextLight = false;
+      let nextLight = location.pathname !== "/";
       for (const sec of sections) {
         const rect = sec.getBoundingClientRect();
         if (rect.top <= probeY && rect.bottom >= probeY) {
-          nextLight = LIGHT_SECTION_IDS.has(sec.id);
+          const explicit = sec.dataset.headerTheme;
+          if (explicit === "light") {
+            nextLight = true;
+          } else if (explicit === "dark") {
+            nextLight = false;
+          } else if (LIGHT_SECTION_IDS.has(sec.id)) {
+            nextLight = true;
+          } else if (location.pathname === "/") {
+            nextLight = false;
+          }
           break;
         }
       }

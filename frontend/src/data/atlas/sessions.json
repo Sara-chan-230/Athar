@@ -1,0 +1,57 @@
+[
+  {
+    "id": 201,
+    "campaign_id": 103,
+    "title": "Pediatric Caravan — Zouagha District",
+    "location": "Centre Social Zouagha, Avenue des Almohades",
+    "city": "Fès",
+    "starts_at": "2027-01-10T09:00:00Z",
+    "ends_at": "2027-01-10T16:00:00Z",
+    "capacity": 12,
+    "status": "open"
+  },
+  {
+    "id": 202,
+    "campaign_id": 103,
+    "title": "Maternal Care Dispatch — Sefrou Road",
+    "location": "Dispensaire Al Amal, Route de Sefrou",
+    "city": "Fès",
+    "starts_at": "2027-01-24T09:00:00Z",
+    "ends_at": "2027-01-24T15:30:00Z",
+    "capacity": 10,
+    "status": "open"
+  },
+  {
+    "id": 203,
+    "campaign_id": 104,
+    "title": "Solar Drip Line Installation — Souss Oasis",
+    "location": "Coopérative Arganier, Km 18",
+    "city": "Agadir",
+    "starts_at": "2027-01-17T08:30:00Z",
+    "ends_at": "2027-01-17T14:30:00Z",
+    "capacity": 16,
+    "status": "open"
+  },
+  {
+    "id": 204,
+    "campaign_id": 104,
+    "title": "Community Sapling Planting Day",
+    "location": "Vallée des Amandiers, Taroudant Road",
+    "city": "Agadir",
+    "starts_at": "2027-02-07T08:30:00Z",
+    "ends_at": "2027-02-07T14:00:00Z",
+    "capacity": 20,
+    "status": "open"
+  },
+  {
+    "id": 205,
+    "campaign_id": 107,
+    "title": "Weekend Kit Sorting & Dispatch",
+    "location": "Entrepôt Athar, Quartier Maarif",
+    "city": "Casablanca",
+    "starts_at": "2027-01-11T10:00:00Z",
+    "ends_at": "2027-01-11T14:00:00Z",
+    "capacity": 18,
+    "status": "open"
+  }
+]

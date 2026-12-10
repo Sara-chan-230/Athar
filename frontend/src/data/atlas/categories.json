@@ -1,0 +1,9 @@
+[
+  { "id": 1, "name": "Food", "slug": "food", "icon": "utensils" },
+  { "id": 2, "name": "Health", "slug": "health", "icon": "heart-pulse" },
+  { "id": 3, "name": "Education", "slug": "education", "icon": "book-open" },
+  { "id": 4, "name": "Clothing", "slug": "clothing", "icon": "shirt" },
+  { "id": 5, "name": "Emergency", "slug": "emergency", "icon": "siren" },
+  { "id": 6, "name": "Environment", "slug": "environment", "icon": "sprout" },
+  { "id": 7, "name": "Other", "slug": "other", "icon": "sparkles" }
+]

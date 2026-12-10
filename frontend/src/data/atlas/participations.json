@@ -1,0 +1,46 @@
+[
+  {
+    "id": 301,
+    "session_id": 201,
+    "helper_id": 41,
+    "status": "approved",
+    "registered_at": "2026-12-01T10:15:00Z",
+    "checked_in_at": null,
+    "cancelled_at": null,
+    "approved_by": 19,
+    "note": "Fluent in Arabic and French; previous clinic triage experience."
+  },
+  {
+    "id": 302,
+    "session_id": 201,
+    "helper_id": 42,
+    "status": "pending",
+    "registered_at": "2026-12-03T14:20:00Z",
+    "checked_in_at": null,
+    "cancelled_at": null,
+    "approved_by": null,
+    "note": "Available full day."
+  },
+  {
+    "id": 303,
+    "session_id": 203,
+    "helper_id": 45,
+    "status": "approved",
+    "registered_at": "2026-12-04T09:00:00Z",
+    "checked_in_at": null,
+    "cancelled_at": null,
+    "approved_by": 21,
+    "note": "Bringing basic gardening gloves."
+  },
+  {
+    "id": 304,
+    "session_id": 205,
+    "helper_id": 48,
+    "status": "approved",
+    "registered_at": "2026-12-06T16:45:00Z",
+    "checked_in_at": null,
+    "cancelled_at": null,
+    "approved_by": 30,
+    "note": "Weekend inventory volunteer."
+  }
+]
