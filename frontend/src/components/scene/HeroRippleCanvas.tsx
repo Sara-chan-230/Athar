@@ -11,7 +11,7 @@ void main() {
 }
 `;
 
-const FRAGMENT_SHADER = /* glsl */ `
+const FRAGMENT_SHADER = /* glsl */ ` 
 precision highp float;
 
 uniform vec2 uR;
