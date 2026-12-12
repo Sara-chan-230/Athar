@@ -8,13 +8,14 @@ interface DrawerProps {
   onClose: () => void;
   children: ReactNode;
   labelledBy?: string;
+  className?: string;
 }
 
 /**
  * Right-side detail drawer with a GSAP slide + backdrop fade.
  * Used for campaign detail, aid request review and donation records.
  */
-export default function Drawer({ open, onClose, children, labelledBy }: DrawerProps) {
+export default function Drawer({ open, onClose, children, labelledBy, className = "" }: DrawerProps) {
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closingRef = useRef(false);
@@ -49,7 +50,9 @@ export default function Drawer({ open, onClose, children, labelledBy }: DrawerPr
     };
     window.addEventListener("keydown", onKey);
     const prevOverflow = document.body.style.overflow;
+    const prevRootOverflow = document.documentElement.style.overflow;
     document.body.style.overflow = "hidden";
+    document.documentElement.style.overflow = "hidden";
     window.requestAnimationFrame(() => {
       if (panelRef.current) panelRef.current.scrollTop = 0;
       const content = panelRef.current?.querySelector<HTMLElement>(".ath-drawer-content");
@@ -62,6 +65,7 @@ export default function Drawer({ open, onClose, children, labelledBy }: DrawerPr
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = prevOverflow;
+      document.documentElement.style.overflow = prevRootOverflow;
       ctx.revert();
       previouslyFocused?.focus();
     };
@@ -101,7 +105,7 @@ export default function Drawer({ open, onClose, children, labelledBy }: DrawerPr
       <div ref={backdropRef} className="ath-drawer-backdrop" onMouseDown={handleClose} />
       <aside
         ref={panelRef}
-        className="ath-drawer"
+        className={`ath-drawer ${className}`.trim()}
         role="dialog"
         aria-modal="true"
         aria-labelledby={labelledBy}

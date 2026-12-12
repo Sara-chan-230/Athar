@@ -61,6 +61,16 @@ export interface PlatformSettings {
   notifyModeration: boolean;
 }
 
+export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
+  platformName: "Athar Humanitarian Foundation",
+  contactEmail: "desk@athar-relief.ma",
+  contactPhone: "+212 537-68-42-10",
+  hqAddress: "Avenue Mohammed V, Imm. 14, Rabat 10000, Morocco",
+  receiptThankYou: "Thank you for being part of the change. Your generosity makes a difference.",
+  notifyCriticalAid: true,
+  notifyModeration: true,
+};
+
 interface AdminState {
   campaigns: AdminCampaign[];
   donations: DonationRecord[];
@@ -126,15 +136,7 @@ const initialState: AdminState = {
   activity: mockActivity,
   notifications: mockNotifications,
   toasts: [],
-  settings: {
-    platformName: "Athar Humanitarian Foundation",
-    contactEmail: "desk@athar-relief.ma",
-    contactPhone: "+212 537-68-42-10",
-    hqAddress: "Avenue Mohammed V, Imm. 14, Rabat 10000, Morocco",
-    receiptThankYou: "Thank you for being part of the change. Your generosity makes a difference.",
-    notifyCriticalAid: true,
-    notifyModeration: true,
-  },
+  settings: { ...DEFAULT_PLATFORM_SETTINGS },
 };
 
 let seq = 0;

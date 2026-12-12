@@ -550,6 +550,100 @@
   cursor: pointer;
 }
 
+.distributor-admin .ath-profile-popover {
+  width: min(250px, calc(100vw - 24px)) !important;
+  padding: 8px !important;
+  color: var(--ath-ink);
+}
+
+.distributor-admin .distributor-profile-menu-anchor {
+  position: relative;
+  z-index: 80;
+  flex: none;
+}
+
+.distributor-admin .distributor-profile-menu-anchor > .ath-profile-popover {
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 80;
+}
+
+.distributor-admin .ath-profile-summary {
+  min-width: 0;
+  padding: 10px !important;
+}
+
+.distributor-admin .ath-profile-summary > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.distributor-admin .ath-profile-summary > div > div:first-child {
+  overflow: hidden;
+  color: var(--ath-ink);
+  font-size: 13px !important;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.distributor-admin .ath-profile-summary > div > div:last-child {
+  margin-top: 3px;
+  color: var(--ath-mute);
+  font-size: 11px !important;
+  line-height: 1.35;
+}
+
+.distributor-admin .distributor-profile-menu-close {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ath-line);
+  border-radius: 7px;
+  background: #fff;
+  color: var(--ath-mute);
+  cursor: pointer;
+}
+
+.distributor-admin .distributor-profile-menu-close:hover {
+  background: #f4f3f8;
+  color: var(--ath-ink);
+}
+
+.distributor-admin .ath-profile-action {
+  width: 100%;
+  min-height: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 0 10px;
+  color: var(--ath-ink) !important;
+  font-size: 12px;
+  line-height: 1.2;
+  text-align: left;
+  cursor: pointer;
+}
+
+.distributor-admin .ath-profile-action svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  color: var(--ath-mute);
+}
+
+.distributor-admin .ath-profile-action:hover {
+  background: #f4f3f8 !important;
+  color: var(--ath-majorelle) !important;
+}
+
+.distributor-admin .ath-profile-action:hover svg {
+  color: var(--ath-majorelle);
+}
+
 @media (max-width: 1180px) {
   .distributor-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));

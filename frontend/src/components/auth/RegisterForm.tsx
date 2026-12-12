@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { CheckCircle2, Eye, EyeOff, Upload } from "lucide-react";
 import {
@@ -29,6 +29,7 @@ export default function RegisterForm({
   isTransitioning,
   reducedMotion,
 }: RegisterFormProps) {
+  const navigate = useNavigate();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -135,15 +136,22 @@ export default function RegisterForm({
               situation,
               national_id: nationalId.trim() || undefined,
             });
-      if (res.user) {
-        persistAuthUser(res.user, false);
+      const createdUser = res.user ?? {
+        full_name: fullName,
+        email,
+        role: selectedRole,
+        city,
+      };
+      persistAuthUser(createdUser, false);
+      if (createdUser.role === "helper") {
+        navigate("/helper", { replace: true });
+        return;
+      } else if (createdUser.role === "beneficiary") {
+        navigate("/beneficiary", { replace: true });
+        return;
       } else {
-        persistAuthUser(
-          { full_name: fullName, email, role: selectedRole, city },
-          false,
-        );
+        setSuccessMsg(res.message);
       }
-      setSuccessMsg(res.message);
       onFocusField();
     } catch (err) {
       setApiError(err instanceof Error ? err.message : "Registration failed.");
@@ -164,10 +172,10 @@ export default function RegisterForm({
         <p className="mt-2 text-sm leading-relaxed text-[#5d5780]">{successMsg}</p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
-            to={selectedRole === "helper" ? "/campaigns" : "/"}
+            to={selectedRole === "helper" ? "/helper" : "/"}
             className="rounded-full bg-[#FF6B4A] px-6 py-2.5 text-xs font-semibold text-[#1a0a05] transition hover:brightness-105"
           >
-            {selectedRole === "helper" ? "Explore Campaigns →" : "Return Home"}
+            {selectedRole === "helper" ? "Open Helper Dashboard →" : "Return Home"}
           </Link>
           <button
             type="button"

@@ -11,6 +11,8 @@ import CampaignsPage from "./pages/CampaignsPage";
 import CommunityPage from "./pages/CommunityPage";
 import AdminEntry from "./admin/AdminEntry";
 import DistributorEntry from "./distributor/DistributorEntry";
+import HelperEntry from "./helper/HelperEntry";
+import BeneficiaryEntry from "./beneficiary/BeneficiaryEntry";
 
 export default function App() {
   return (
@@ -29,6 +31,8 @@ export default function App() {
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/admin/*" element={<AdminEntry />} />
           <Route path="/distributor/*" element={<DistributorEntry />} />
+          <Route path="/helper/*" element={<HelperEntry />} />
+          <Route path="/beneficiary/*" element={<BeneficiaryEntry />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}

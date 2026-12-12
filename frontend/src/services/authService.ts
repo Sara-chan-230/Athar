@@ -41,6 +41,8 @@ export interface AuthUser {
   city: string;
 }
 
+export const PREVIEW_BENEFICIARY_EMAIL = "beneficiary.preview@athar.test";
+
 export interface AuthResult {
   ok: boolean;
   message: string;
@@ -72,7 +74,7 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResult> {
     user: {
       full_name: payload.email.split("@")[0] || "Member",
       email: payload.email,
-      role: "helper",
+      role: payload.email.toLowerCase() === PREVIEW_BENEFICIARY_EMAIL ? "beneficiary" : "helper",
       city: "Marrakech",
     },
   };

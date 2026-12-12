@@ -4,11 +4,13 @@ import { SectionHeader, StatusPill } from "../../admin/components/ui/primitives"
 import Drawer from "../../admin/components/ui/Drawer";
 import { useDistributor } from "../DistributorStore";
 import type { DistributorDistribution } from "../types";
+import DocumentViewer, { type ViewableDocument } from "../../admin/components/ui/DocumentViewer";
 
 export default function DeliveryHistoryPage() {
   const { distributions } = useDistributor();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<DistributorDistribution | null>(null);
+  const [proofOpen, setProofOpen] = useState(false);
   const history = useMemo(() => {
     const q = query.trim().toLowerCase();
     return distributions.filter((item) =>
@@ -64,13 +66,33 @@ export default function DeliveryHistoryPage() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-              <button type="button" className="ath-btn ath-btn-primary" disabled={!selected.proofUrl}>
+              <button type="button" className="ath-btn ath-btn-primary" onClick={() => setProofOpen(true)}>
                 <Download size={14} /> Open proof
               </button>
             </div>
           </div>
         )}
       </Drawer>
+      {selected && (
+        <DocumentViewer
+          open={proofOpen}
+          initialIndex={0}
+          onClose={() => setProofOpen(false)}
+          documents={[
+            {
+              id: `proof-${selected.id}`,
+              name: `Proof-of-delivery-${selected.reference}.jpg`,
+              docType: "Proof of Delivery",
+              format: "image",
+              uploadedAt: selected.scheduledAt,
+              size: "Local mock proof",
+              verified: selected.validationStatus === "validated",
+              previewUrl: selected.proofUrl ?? "/images/health.jpg",
+              notes: `Delivered quantities and signed handover record for ${selected.reference}.`,
+            } satisfies ViewableDocument,
+          ]}
+        />
+      )}
     </div>
   );
 }

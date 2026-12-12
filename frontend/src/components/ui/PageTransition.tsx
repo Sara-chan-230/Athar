@@ -15,7 +15,10 @@ const ROUTE_LABELS: Record<string, string> = {
   "/terms": "Terms of Use",
   "/login": "Sign In",
   "/register": "Create Account",
+  "/profile": "My Profile",
   "/admin": "Control Center",
+  "/helper": "Helper Dashboard",
+  "/beneficiary": "Beneficiary Dashboard",
 };
 
 export default function PageTransition({
@@ -52,8 +55,11 @@ export default function PageTransition({
 
     prevLocationKeyRef.current = location.key;
 
-    // Internal Control Center navigation uses AdminShell's own sweep transition
-    if (prevPath.startsWith("/admin") && location.pathname.startsWith("/admin")) {
+    // Dashboard shells handle their own section transitions.
+    const sameDashboard = ["/admin", "/distributor", "/helper", "/beneficiary"].some(
+      (prefix) => prevPath.startsWith(prefix) && location.pathname.startsWith(prefix),
+    );
+    if (sameDashboard) {
       setDisplayLocation(location);
       window.scrollTo(0, 0);
       return;
@@ -148,10 +154,13 @@ export default function PageTransition({
   }, []);
 
   const targetTitle = ROUTE_LABELS[location.pathname] ?? "Athar";
+  const isDashboardPath = ["/admin", "/distributor", "/helper", "/beneficiary"]
+    .some((prefix) => displayLocation.pathname.startsWith(prefix));
+  const contentKey = isDashboardPath ? displayLocation.pathname : displayLocation.key;
 
   return (
     <>
-      <div key={displayLocation.key}>{children(displayLocation)}</div>
+      <div key={contentKey}>{children(displayLocation)}</div>
 
       <div
         ref={overlayRef}

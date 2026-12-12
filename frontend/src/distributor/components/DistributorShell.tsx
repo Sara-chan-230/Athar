@@ -57,6 +57,7 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
   const [query, setQuery] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   const info = TITLES[location.pathname] ?? TITLES["/distributor"];
   const unread = notifications.filter((item) => !item.read).length;
@@ -68,6 +69,24 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
     setMobileOpen(false);
     setMenuOpen(false);
   }, [location.pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (event.target instanceof Node && !profileMenuRef.current?.contains(event.target)) {
+        setMenuOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOnOutsideClick);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsideClick);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     if (!headerRef.current || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -191,22 +210,25 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
           <button type="button" className="ath-btn ath-btn-ghost ath-btn-icon" onClick={() => navigate("/distributor/notifications")} aria-label="Notifications">
             <Bell size={16} />
           </button>
-          <button type="button" className="ath-avatar" onClick={() => setMenuOpen((value) => !value)} aria-label="Distributor profile menu">
-            KZ
-          </button>
-          {menuOpen && (
-            <div className="ath-popover ath-profile-popover" style={{ width: 250, padding: 8 }}>
-              <div className="ath-profile-summary" style={{ padding: "10px", borderBottom: "1px solid var(--ath-line)" }}>
-                <span className="ath-profile-avatar">KZ</span>
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 700 }}>{profile.name}</div>
-                  <div style={{ fontSize: 11, color: "var(--ath-mute)" }}>Field Distributor</div>
+          <div className="distributor-profile-menu-anchor" ref={profileMenuRef}>
+            <button type="button" className="ath-avatar" onClick={() => setMenuOpen((value) => !value)} aria-label="Distributor profile menu" aria-expanded={menuOpen} aria-haspopup="menu">
+              KZ
+            </button>
+            {menuOpen && (
+              <div className="ath-popover ath-profile-popover" role="menu" aria-label="Distributor account menu" style={{ width: 250, padding: 8 }}>
+                <div className="ath-profile-summary" style={{ padding: "10px", borderBottom: "1px solid var(--ath-line)" }}>
+                  <span className="ath-profile-avatar">KZ</span>
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700 }}>{profile.name}</div>
+                    <div style={{ fontSize: 11, color: "var(--ath-mute)" }}>Field Distributor</div>
+                  </div>
+                  <button type="button" className="distributor-profile-menu-close" onClick={() => setMenuOpen(false)} aria-label="Close account menu"><X size={15} /></button>
                 </div>
+                <button type="button" className="ath-profile-action" role="menuitem" onClick={() => navigate("/distributor/profile")}><UserRound size={14} /> My Profile</button>
+                <button type="button" className="ath-profile-action" role="menuitem" onClick={() => navigate("/distributor/settings")}><Settings size={14} /> Settings</button>
               </div>
-              <button type="button" className="ath-profile-action" onClick={() => navigate("/distributor/profile")}><UserRound size={14} /> My Profile</button>
-              <button type="button" className="ath-profile-action" onClick={() => navigate("/distributor/settings")}><Settings size={14} /> Settings</button>
-            </div>
-          )}
+            )}
+          </div>
         </header>
         <nav className="ath-mobile-nav" aria-label="Distributor sections">
           {NAV.flatMap((group) => group.items).map((item) => (

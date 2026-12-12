@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { loginUser, persistAuthUser, type AuthUser } from "../../services/authService";
 
@@ -29,6 +29,7 @@ export default function LoginForm({
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const location = useLocation();
+  const navigate = useNavigate();
   const continueTo = returnPath(location.state);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -45,6 +46,14 @@ export default function LoginForm({
         city: "",
       };
       persistAuthUser(sessionUser, remember);
+      if (sessionUser.role === "helper") {
+        navigate("/helper", { replace: true });
+        return;
+      }
+      if (sessionUser.role === "beneficiary") {
+        navigate("/beneficiary", { replace: true });
+        return;
+      }
       setSuccessMsg(res.message);
       onFocusField();
     } catch (err) {
@@ -62,7 +71,13 @@ export default function LoginForm({
         </span>
         <h2 className="mt-4 text-2xl font-medium text-[#12102B]">Welcome back</h2>
         <p className="mt-2 text-sm text-[#5d5780]">{successMsg}</p>
-        <div className="mt-6 flex justify-center gap-3">
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <Link
+            to="/helper"
+            className="rounded-full bg-[#FF6B4A] px-6 py-2.5 text-xs font-semibold text-[#1a0a05] transition hover:brightness-105"
+          >
+            Open Helper Dashboard →
+          </Link>
           {continueTo && (
             <Link
               to={continueTo}
