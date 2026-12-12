@@ -1,4 +1,4 @@
-export type UserRole = "helper" | "beneficiary";
+export type UserRole = "helper" | "beneficiary" | "distributor";
 export type HelperType = "individual" | "organization";
 
 export interface LoginPayload {
@@ -34,15 +34,17 @@ export interface RegisterBeneficiaryPayload extends RegisterCommonPayload {
 
 export type RegisterPayload = RegisterHelperPayload | RegisterBeneficiaryPayload;
 
+export interface AuthUser {
+  full_name: string;
+  email: string;
+  role: UserRole;
+  city: string;
+}
+
 export interface AuthResult {
   ok: boolean;
   message: string;
-  user?: {
-    full_name: string;
-    email: string;
-    role: UserRole;
-    city: string;
-  };
+  user?: AuthUser;
 }
 
 const API_BASE_URL =
@@ -127,4 +129,32 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       city: payload.city,
     },
   };
+}
+
+const SESSION_KEY = "athar.auth.user";
+
+export function getAuthUser(): AuthUser | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUser>;
+    if (!parsed.email || !parsed.full_name || !parsed.role) return null;
+    return {
+      full_name: parsed.full_name,
+      email: parsed.email,
+      role: parsed.role,
+      city: parsed.city ?? "",
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function persistAuthUser(user: AuthUser, remember: boolean): void {
+  const raw = JSON.stringify(user);
+  sessionStorage.setItem(SESSION_KEY, raw);
+  if (remember) localStorage.setItem(SESSION_KEY, raw);
+  else localStorage.removeItem(SESSION_KEY);
+  window.dispatchEvent(new Event("athar-auth-change"));
 }

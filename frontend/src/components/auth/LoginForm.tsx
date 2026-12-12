@@ -1,7 +1,14 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { CheckCircle2, Eye, EyeOff } from "lucide-react";
-import { loginUser } from "../../services/authService";
+import { loginUser, persistAuthUser, type AuthUser } from "../../services/authService";
+
+function returnPath(state: unknown): string | null {
+  if (!state || typeof state !== "object" || !("from" in state)) return null;
+  const from = (state as { from?: unknown }).from;
+  if (typeof from !== "string" || !from.startsWith("/") || from.startsWith("//")) return null;
+  return from;
+}
 
 interface LoginFormProps {
   onSwitchToRegister: () => void;
@@ -21,6 +28,8 @@ export default function LoginForm({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const location = useLocation();
+  const continueTo = returnPath(location.state);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -29,6 +38,13 @@ export default function LoginForm({
     setLoading(true);
     try {
       const res = await loginUser({ email, password, remember });
+      const sessionUser: AuthUser = res.user ?? {
+        full_name: email.split("@")[0] || "Member",
+        email,
+        role: "helper",
+        city: "",
+      };
+      persistAuthUser(sessionUser, remember);
       setSuccessMsg(res.message);
       onFocusField();
     } catch (err) {
@@ -47,9 +63,21 @@ export default function LoginForm({
         <h2 className="mt-4 text-2xl font-medium text-[#12102B]">Welcome back</h2>
         <p className="mt-2 text-sm text-[#5d5780]">{successMsg}</p>
         <div className="mt-6 flex justify-center gap-3">
+          {continueTo && (
+            <Link
+              to={continueTo}
+              className="rounded-full bg-[#FF6B4A] px-6 py-2.5 text-xs font-semibold text-[#1a0a05] transition hover:brightness-105"
+            >
+              Continue
+            </Link>
+          )}
           <Link
             to="/campaigns"
-            className="rounded-full bg-[#FF6B4A] px-6 py-2.5 text-xs font-semibold text-[#1a0a05] transition hover:brightness-105"
+            className={`rounded-full px-6 py-2.5 text-xs font-semibold transition hover:brightness-105 ${
+              continueTo
+                ? "border border-[#12102B]/18 text-[#12102B]"
+                : "bg-[#FF6B4A] text-[#1a0a05]"
+            }`}
           >
             Explore Campaigns →
           </Link>

@@ -25,14 +25,20 @@ export const MENU_PAGES = [
     subtitle: "Donation & volunteer initiatives across Morocco",
   },
   {
-    to: "/faq",
+    to: "/community",
     num: "04",
+    label: "Community",
+    subtitle: "Official updates, stories, and field notes",
+  },
+  {
+    to: "/faq",
+    num: "05",
     label: "FAQ",
     subtitle: "Answers on transparency & community verification",
   },
   {
     to: "/contact",
-    num: "05",
+    num: "06",
     label: "Contact",
     subtitle: "Reach our coordination desk directly",
   },
@@ -246,7 +252,7 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
             <nav aria-label="Main pages" className="my-auto py-6">
               <div className="mb-3 flex items-center justify-between text-[11px] font-semibold tracking-[0.2em] text-[#6d688a] uppercase">
                 <span>Menu</span>
-                <span>06 Pages</span>
+                <span>{String(MENU_PAGES.length).padStart(2, "0")} Pages</span>
               </div>
 
               <div className="divide-y divide-[#16103a]/8 border-y border-[#16103a]/8">
@@ -326,6 +332,13 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
                   className="rounded-full bg-[#5b2ee5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
                 >
                   Register
+                </Link>
+                <Link
+                  to="/admin"
+                  onClick={() => setMenuOpen(false)}
+                  className="rounded-full border border-[#5b2ee5]/25 bg-[#eceaff] px-4 py-2 text-xs font-semibold text-[#5b2ee5] transition hover:bg-[#5b2ee5] hover:text-white"
+                >
+                  Admin Desk
                 </Link>
               </div>
 

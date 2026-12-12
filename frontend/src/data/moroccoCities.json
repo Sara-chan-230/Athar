@@ -1,0 +1,2088 @@
+{
+  "source": "GeoNames country gazetteers MA.txt and EH.txt",
+  "sourceUrl": "https://download.geonames.org/export/dump/",
+  "selection": "Administrative populated places and populated places with at least 5,000 residents.",
+  "license": "Creative Commons Attribution 4.0 (CC BY 4.0)",
+  "cities": [
+    {
+      "name": "Abadou",
+      "latitude": 31.57917,
+      "longitude": -7.31308
+    },
+    {
+      "name": "Ad Darwa",
+      "latitude": 33.37487,
+      "longitude": -7.5356
+    },
+    {
+      "name": "Adar",
+      "latitude": 30.14111,
+      "longitude": -8.37221
+    },
+    {
+      "name": "Adassil",
+      "latitude": 31.10783,
+      "longitude": -8.49083
+    },
+    {
+      "name": "Afourer",
+      "latitude": 32.20721,
+      "longitude": -6.53824
+    },
+    {
+      "name": "Agadir",
+      "latitude": 30.42018,
+      "longitude": -9.59815
+    },
+    {
+      "name": "Agadir Melloul",
+      "latitude": 30.22492,
+      "longitude": -7.79601
+    },
+    {
+      "name": "Agdz",
+      "latitude": 30.69356,
+      "longitude": -6.44628
+    },
+    {
+      "name": "Aghbala",
+      "latitude": 32.48076,
+      "longitude": -5.64295
+    },
+    {
+      "name": "Agourai",
+      "latitude": 33.63,
+      "longitude": -5.58
+    },
+    {
+      "name": "Aguelmous",
+      "latitude": 33.16139,
+      "longitude": -5.84626
+    },
+    {
+      "name": "Ahfir",
+      "latitude": 34.95368,
+      "longitude": -2.10027
+    },
+    {
+      "name": "Ain Aicha",
+      "latitude": 34.46103,
+      "longitude": -4.69026
+    },
+    {
+      "name": "Ain Attig",
+      "latitude": 33.88758,
+      "longitude": -6.96807
+    },
+    {
+      "name": "Ain Beni Mathar",
+      "latitude": 34.0097,
+      "longitude": -2.03238
+    },
+    {
+      "name": "Ain Cheggag",
+      "latitude": 33.89286,
+      "longitude": -5.03699
+    },
+    {
+      "name": "Ain El Aouda",
+      "latitude": 33.80333,
+      "longitude": -6.79461
+    },
+    {
+      "name": "Ain Harrouda",
+      "latitude": 33.63737,
+      "longitude": -7.44971
+    },
+    {
+      "name": "Ain Karma",
+      "latitude": 34.00664,
+      "longitude": -5.6157
+    },
+    {
+      "name": "Ain Leuh",
+      "latitude": 33.28984,
+      "longitude": -5.33863
+    },
+    {
+      "name": "Ain Taoujdat",
+      "latitude": 33.93575,
+      "longitude": -5.21328
+    },
+    {
+      "name": "Ait Melloul",
+      "latitude": 30.34164,
+      "longitude": -9.50356
+    },
+    {
+      "name": "Ait Ouaoumana",
+      "latitude": 32.71029,
+      "longitude": -5.8063
+    },
+    {
+      "name": "Ait Ourir",
+      "latitude": 31.56517,
+      "longitude": -7.66163
+    },
+    {
+      "name": "Ait Yazza",
+      "latitude": 30.50188,
+      "longitude": -8.79917
+    },
+    {
+      "name": "Ajdir",
+      "latitude": 35.19537,
+      "longitude": -3.91166
+    },
+    {
+      "name": "Akka",
+      "latitude": 29.38914,
+      "longitude": -8.2549
+    },
+    {
+      "name": "Aklim",
+      "latitude": 34.92,
+      "longitude": -2.43
+    },
+    {
+      "name": "Aknoul",
+      "latitude": 34.65371,
+      "longitude": -3.86754
+    },
+    {
+      "name": "Al Aaroui",
+      "latitude": 35.0109,
+      "longitude": -3.00938
+    },
+    {
+      "name": "Al Brouj",
+      "latitude": 32.50467,
+      "longitude": -7.19238
+    },
+    {
+      "name": "Al Fqih Ben Calah",
+      "latitude": 32.50213,
+      "longitude": -6.68771
+    },
+    {
+      "name": "Al Hoceima",
+      "latitude": 35.25165,
+      "longitude": -3.93723
+    },
+    {
+      "name": "Al M'aziz",
+      "latitude": 33.67073,
+      "longitude": -6.31613
+    },
+    {
+      "name": "Al Machouar - Stinia",
+      "latitude": 33.88543,
+      "longitude": -5.55574
+    },
+    {
+      "name": "Al Mahbas",
+      "latitude": 27.41434,
+      "longitude": -9.04785
+    },
+    {
+      "name": "Al Qbab",
+      "latitude": 32.74121,
+      "longitude": -5.51994
+    },
+    {
+      "name": "Almis du Guigou",
+      "latitude": 33.38738,
+      "longitude": -4.82927
+    },
+    {
+      "name": "Almis Marmoucha",
+      "latitude": 33.32,
+      "longitude": -4.18
+    },
+    {
+      "name": "Alnif",
+      "latitude": 31.11411,
+      "longitude": -5.17154
+    },
+    {
+      "name": "Amalou",
+      "latitude": 30.19153,
+      "longitude": -8.74873
+    },
+    {
+      "name": "Amersid",
+      "latitude": 32.74983,
+      "longitude": -4.47063
+    },
+    {
+      "name": "Amerzgane",
+      "latitude": 31.0437,
+      "longitude": -7.21037
+    },
+    {
+      "name": "Amizmiz",
+      "latitude": 31.21673,
+      "longitude": -8.23184
+    },
+    {
+      "name": "Amouguer",
+      "latitude": 32.27491,
+      "longitude": -4.93535
+    },
+    {
+      "name": "Anergui",
+      "latitude": 32.06914,
+      "longitude": -5.93961
+    },
+    {
+      "name": "Aoufous",
+      "latitude": 31.68,
+      "longitude": -4.17
+    },
+    {
+      "name": "Aoulouz",
+      "latitude": 30.67307,
+      "longitude": -8.18087
+    },
+    {
+      "name": "Aourir",
+      "latitude": 30.49238,
+      "longitude": -9.6355
+    },
+    {
+      "name": "Aousserd",
+      "latitude": 22.554,
+      "longitude": -14.33
+    },
+    {
+      "name": "Ar Rommani",
+      "latitude": 33.52838,
+      "longitude": -6.60348
+    },
+    {
+      "name": "Arazane",
+      "latitude": 30.50346,
+      "longitude": -8.60637
+    },
+    {
+      "name": "Arbaa Laaounate",
+      "latitude": 32.7434,
+      "longitude": -8.19501
+    },
+    {
+      "name": "Arbaoua",
+      "latitude": 34.90239,
+      "longitude": -5.94871
+    },
+    {
+      "name": "Arfoud",
+      "latitude": 31.4353,
+      "longitude": -4.23258
+    },
+    {
+      "name": "Argana",
+      "latitude": 30.7825,
+      "longitude": -9.11968
+    },
+    {
+      "name": "Asilah",
+      "latitude": 35.46522,
+      "longitude": -6.03415
+    },
+    {
+      "name": "Asni",
+      "latitude": 31.24653,
+      "longitude": -7.9789
+    },
+    {
+      "name": "Assa",
+      "latitude": 28.60986,
+      "longitude": -9.42986
+    },
+    {
+      "name": "Assads",
+      "latitude": 30.23,
+      "longitude": -8.86
+    },
+    {
+      "name": "Assoul",
+      "latitude": 31.95286,
+      "longitude": -5.20812
+    },
+    {
+      "name": "Azemmour",
+      "latitude": 33.28952,
+      "longitude": -8.3425
+    },
+    {
+      "name": "Azgour",
+      "latitude": 31.13753,
+      "longitude": -8.31488
+    },
+    {
+      "name": "Azilal",
+      "latitude": 31.96156,
+      "longitude": -6.57109
+    },
+    {
+      "name": "Azla",
+      "latitude": 35.55303,
+      "longitude": -5.24472
+    },
+    {
+      "name": "Azrou",
+      "latitude": 33.43443,
+      "longitude": -5.22126
+    },
+    {
+      "name": "Bab Taza",
+      "latitude": 35.06166,
+      "longitude": -5.19828
+    },
+    {
+      "name": "Bejaad",
+      "latitude": 32.77133,
+      "longitude": -6.39231
+    },
+    {
+      "name": "Bellaa",
+      "latitude": 30.05145,
+      "longitude": -9.56162
+    },
+    {
+      "name": "Ben Ahmed",
+      "latitude": 33.06635,
+      "longitude": -7.24161
+    },
+    {
+      "name": "Ben Guerir",
+      "latitude": 32.24088,
+      "longitude": -7.95397
+    },
+    {
+      "name": "Ben Jerrar",
+      "latitude": 30.26224,
+      "longitude": -9.50377
+    },
+    {
+      "name": "Ben Qarrich",
+      "latitude": 35.5109,
+      "longitude": -5.42047
+    },
+    {
+      "name": "Ben Taieb",
+      "latitude": 35.04427,
+      "longitude": -3.45418
+    },
+    {
+      "name": "Beni Enzar",
+      "latitude": 35.26,
+      "longitude": -2.93
+    },
+    {
+      "name": "Beni Mellal",
+      "latitude": 32.33725,
+      "longitude": -6.34983
+    },
+    {
+      "name": "Beni Yakhlef",
+      "latitude": 33.68407,
+      "longitude": -7.33924
+    },
+    {
+      "name": "Benslimane",
+      "latitude": 33.61601,
+      "longitude": -7.12153
+    },
+    {
+      "name": "Berkane",
+      "latitude": 34.92,
+      "longitude": -2.32
+    },
+    {
+      "name": "Berrechid",
+      "latitude": 33.26553,
+      "longitude": -7.58754
+    },
+    {
+      "name": "Bhalil",
+      "latitude": 33.85194,
+      "longitude": -4.87228
+    },
+    {
+      "name": "Bigoudine",
+      "latitude": 30.72376,
+      "longitude": -9.21097
+    },
+    {
+      "name": "Bir Ghandouz",
+      "latitude": 22.05318,
+      "longitude": -16.74836
+    },
+    {
+      "name": "Bir Jdid",
+      "latitude": 33.37362,
+      "longitude": -7.99462
+    },
+    {
+      "name": "Bni Bouayach",
+      "latitude": 35.10506,
+      "longitude": -3.84028
+    },
+    {
+      "name": "Bni Drar",
+      "latitude": 34.86005,
+      "longitude": -1.98979
+    },
+    {
+      "name": "Bni Tajjit",
+      "latitude": 32.28928,
+      "longitude": -3.46616
+    },
+    {
+      "name": "Bou Fekrane",
+      "latitude": 33.76097,
+      "longitude": -5.48748
+    },
+    {
+      "name": "Bou Izakarn",
+      "latitude": 29.17705,
+      "longitude": -9.71181
+    },
+    {
+      "name": "Bouabout",
+      "latitude": 31.26554,
+      "longitude": -9.17865
+    },
+    {
+      "name": "Bouarfa",
+      "latitude": 32.53379,
+      "longitude": -1.96209
+    },
+    {
+      "name": "Bouarouss",
+      "latitude": 34.36,
+      "longitude": -4.81
+    },
+    {
+      "name": "Boudenib",
+      "latitude": 31.95229,
+      "longitude": -3.60604
+    },
+    {
+      "name": "Bouderbala",
+      "latitude": 33.81672,
+      "longitude": -5.27583
+    },
+    {
+      "name": "Boudinar",
+      "latitude": 35.15601,
+      "longitude": -3.62358
+    },
+    {
+      "name": "Bouizazarene Ihaddadene",
+      "latitude": 35.15779,
+      "longitude": -2.97377
+    },
+    {
+      "name": "Boujdour",
+      "latitude": 26.13073,
+      "longitude": -14.48513
+    },
+    {
+      "name": "Boujniba",
+      "latitude": 32.90046,
+      "longitude": -6.77464
+    },
+    {
+      "name": "Boukhalef",
+      "latitude": 35.7328,
+      "longitude": -5.89954
+    },
+    {
+      "name": "Bouknadel",
+      "latitude": 34.11849,
+      "longitude": -6.7389
+    },
+    {
+      "name": "Boulaouane",
+      "latitude": 32.85995,
+      "longitude": -8.05555
+    },
+    {
+      "name": "Boulemane",
+      "latitude": 33.36376,
+      "longitude": -4.72896
+    },
+    {
+      "name": "Boumalne Dades",
+      "latitude": 31.37986,
+      "longitude": -5.98819
+    },
+    {
+      "name": "Boumia",
+      "latitude": 32.7236,
+      "longitude": -5.1025
+    },
+    {
+      "name": "Boureit",
+      "latitude": 34.99827,
+      "longitude": -4.89297
+    },
+    {
+      "name": "Bouskoura",
+      "latitude": 33.44976,
+      "longitude": -7.65239
+    },
+    {
+      "name": "Bouznika",
+      "latitude": 33.78942,
+      "longitude": -7.15968
+    },
+    {
+      "name": "Brikcha",
+      "latitude": 34.96732,
+      "longitude": -5.57295
+    },
+    {
+      "name": "Bzou",
+      "latitude": 32.09171,
+      "longitude": -7.04786
+    },
+    {
+      "name": "Cap Negro II",
+      "latitude": 35.6597,
+      "longitude": -5.28525
+    },
+    {
+      "name": "Casablanca",
+      "latitude": 33.58831,
+      "longitude": -7.61138
+    },
+    {
+      "name": "Chefchaouen",
+      "latitude": 35.16878,
+      "longitude": -5.2636
+    },
+    {
+      "name": "Chichaoua",
+      "latitude": 31.54351,
+      "longitude": -8.76275
+    },
+    {
+      "name": "Dakhla",
+      "latitude": 23.68477,
+      "longitude": -15.95798
+    },
+    {
+      "name": "Dar Bouazza",
+      "latitude": 33.51535,
+      "longitude": -7.81677
+    },
+    {
+      "name": "Dar Chaoui",
+      "latitude": 35.5377,
+      "longitude": -5.71742
+    },
+    {
+      "name": "Dar Ould Zidouh",
+      "latitude": 32.31247,
+      "longitude": -6.90494
+    },
+    {
+      "name": "Dchira El Jihadia",
+      "latitude": 30.37345,
+      "longitude": -9.54761
+    },
+    {
+      "name": "Debdou",
+      "latitude": 33.98228,
+      "longitude": -3.04263
+    },
+    {
+      "name": "Demnate",
+      "latitude": 31.73443,
+      "longitude": -7.00505
+    },
+    {
+      "name": "Derdara",
+      "latitude": 35.11041,
+      "longitude": -5.29015
+    },
+    {
+      "name": "Dhar Souk",
+      "latitude": 34.65197,
+      "longitude": -4.27921
+    },
+    {
+      "name": "Douar el Caid el Gueddari",
+      "latitude": 34.42121,
+      "longitude": -6.09099
+    },
+    {
+      "name": "Douar Toulal",
+      "latitude": 33.88483,
+      "longitude": -5.59664
+    },
+    {
+      "name": "Driouch",
+      "latitude": 34.97705,
+      "longitude": -3.37902
+    },
+    {
+      "name": "Echemmaia Est",
+      "latitude": 32.08102,
+      "longitude": -8.62458
+    },
+    {
+      "name": "El Aargub",
+      "latitude": 23.60882,
+      "longitude": -15.86726
+    },
+    {
+      "name": "El Aioun",
+      "latitude": 34.58319,
+      "longitude": -2.50612
+    },
+    {
+      "name": "El Gara",
+      "latitude": 33.27732,
+      "longitude": -7.23236
+    },
+    {
+      "name": "El Guerdane",
+      "latitude": 30.37757,
+      "longitude": -9.01997
+    },
+    {
+      "name": "El Hajeb",
+      "latitude": 33.68786,
+      "longitude": -5.371
+    },
+    {
+      "name": "El Harhoura",
+      "latitude": 33.94483,
+      "longitude": -6.93106
+    },
+    {
+      "name": "El Jadida",
+      "latitude": 33.25682,
+      "longitude": -8.50882
+    },
+    {
+      "name": "El Kelaa des Srarhna",
+      "latitude": 32.05121,
+      "longitude": -7.41079
+    },
+    {
+      "name": "El Ksiba",
+      "latitude": 32.57286,
+      "longitude": -6.01947
+    },
+    {
+      "name": "El Mansouria",
+      "latitude": 33.74643,
+      "longitude": -7.30194
+    },
+    {
+      "name": "El Marsa",
+      "latitude": 27.09611,
+      "longitude": -13.41583
+    },
+    {
+      "name": "El Menzel",
+      "latitude": 33.83758,
+      "longitude": -4.54472
+    },
+    {
+      "name": "El Ouatia",
+      "latitude": 28.49624,
+      "longitude": -11.33268
+    },
+    {
+      "name": "Errachidia",
+      "latitude": 31.9314,
+      "longitude": -4.42663
+    },
+    {
+      "name": "Essaouira",
+      "latitude": 31.5125,
+      "longitude": -9.77
+    },
+    {
+      "name": "Ezzhiliga",
+      "latitude": 33.3,
+      "longitude": -6.53
+    },
+    {
+      "name": "Fam El Hisn",
+      "latitude": 29.01889,
+      "longitude": -8.89111
+    },
+    {
+      "name": "Fes",
+      "latitude": 34.03313,
+      "longitude": -5.00028
+    },
+    {
+      "name": "Fes al Bali",
+      "latitude": 34.0701,
+      "longitude": -4.95473
+    },
+    {
+      "name": "Fezna",
+      "latitude": 31.52921,
+      "longitude": -4.45562
+    },
+    {
+      "name": "Fifi",
+      "latitude": 34.94873,
+      "longitude": -5.24798
+    },
+    {
+      "name": "Figuig",
+      "latitude": 32.10891,
+      "longitude": -1.22855
+    },
+    {
+      "name": "Fnidek",
+      "latitude": 35.84906,
+      "longitude": -5.35747
+    },
+    {
+      "name": "Foum Jam'a",
+      "latitude": 31.96166,
+      "longitude": -6.98354
+    },
+    {
+      "name": "Foum Zguid",
+      "latitude": 30.08792,
+      "longitude": -6.87119
+    },
+    {
+      "name": "Galaz",
+      "latitude": 34.54424,
+      "longitude": -4.80355
+    },
+    {
+      "name": "Ghafsai",
+      "latitude": 34.62799,
+      "longitude": -4.91266
+    },
+    {
+      "name": "Ghouazi",
+      "latitude": 34.47737,
+      "longitude": -5.30235
+    },
+    {
+      "name": "Goulmima",
+      "latitude": 31.69227,
+      "longitude": -4.95256
+    },
+    {
+      "name": "Gourrama",
+      "latitude": 32.34016,
+      "longitude": -4.07349
+    },
+    {
+      "name": "Guelmim",
+      "latitude": 28.98696,
+      "longitude": -10.05738
+    },
+    {
+      "name": "Gueltat Zemmour",
+      "latitude": 25.14276,
+      "longitude": -12.37168
+    },
+    {
+      "name": "Guenfouda",
+      "latitude": 34.48361,
+      "longitude": -2.04562
+    },
+    {
+      "name": "Guercif",
+      "latitude": 34.22568,
+      "longitude": -3.35361
+    },
+    {
+      "name": "Gueznaia",
+      "latitude": 35.70211,
+      "longitude": -5.89044
+    },
+    {
+      "name": "Guisser",
+      "latitude": 32.76645,
+      "longitude": -7.49818
+    },
+    {
+      "name": "Had Kourt",
+      "latitude": 34.61588,
+      "longitude": -5.7404
+    },
+    {
+      "name": "Had Oulad Zbair",
+      "latitude": 34.2894,
+      "longitude": -4.31952
+    },
+    {
+      "name": "Had Soualem",
+      "latitude": 33.41972,
+      "longitude": -7.85237
+    },
+    {
+      "name": "Haj Kaddour",
+      "latitude": 33.82507,
+      "longitude": -5.42501
+    },
+    {
+      "name": "Hassi Berkane",
+      "latitude": 34.83898,
+      "longitude": -2.86699
+    },
+    {
+      "name": "Hattane",
+      "latitude": 32.84085,
+      "longitude": -6.80027
+    },
+    {
+      "name": "Ifrane",
+      "latitude": 33.52666,
+      "longitude": -5.11019
+    },
+    {
+      "name": "Ighram Laalam",
+      "latitude": 32.52378,
+      "longitude": -6.14977
+    },
+    {
+      "name": "Iguidi",
+      "latitude": 30.83826,
+      "longitude": -7.90294
+    },
+    {
+      "name": "Imi-n-Tanout",
+      "latitude": 31.17213,
+      "longitude": -8.84728
+    },
+    {
+      "name": "Imider",
+      "latitude": 31.37324,
+      "longitude": -5.79384
+    },
+    {
+      "name": "Imilchil",
+      "latitude": 32.15309,
+      "longitude": -5.62453
+    },
+    {
+      "name": "Imouzzer Kandar",
+      "latitude": 33.72871,
+      "longitude": -5.01092
+    },
+    {
+      "name": "Imzouren",
+      "latitude": 35.14637,
+      "longitude": -3.85063
+    },
+    {
+      "name": "Inezgane",
+      "latitude": 30.35535,
+      "longitude": -9.53639
+    },
+    {
+      "name": "Isseksi",
+      "latitude": 32.22981,
+      "longitude": -6.27661
+    },
+    {
+      "name": "Itzer",
+      "latitude": 32.8783,
+      "longitude": -5.0515
+    },
+    {
+      "name": "Jamaat Shaim",
+      "latitude": 32.34694,
+      "longitude": -8.84249
+    },
+    {
+      "name": "Jem'at Oulad 'Abbou",
+      "latitude": 33.1148,
+      "longitude": -7.9336
+    },
+    {
+      "name": "Jerada",
+      "latitude": 34.31,
+      "longitude": -2.16
+    },
+    {
+      "name": "Jorf",
+      "latitude": 31.49442,
+      "longitude": -4.40598
+    },
+    {
+      "name": "Kahf Nssar",
+      "latitude": 32.91361,
+      "longitude": -5.95873
+    },
+    {
+      "name": "Karia Ba Mohamed",
+      "latitude": 34.37094,
+      "longitude": -5.2138
+    },
+    {
+      "name": "Kariat Arkmane",
+      "latitude": 35.1071,
+      "longitude": -2.74693
+    },
+    {
+      "name": "Kasba Tadla",
+      "latitude": 32.5977,
+      "longitude": -6.26844
+    },
+    {
+      "name": "Kelaat Mgouna",
+      "latitude": 31.24573,
+      "longitude": -6.1326
+    },
+    {
+      "name": "Kenitra",
+      "latitude": 34.26101,
+      "longitude": -6.5802
+    },
+    {
+      "name": "Kerrouchen",
+      "latitude": 32.79639,
+      "longitude": -5.3188
+    },
+    {
+      "name": "Khemis Sahel",
+      "latitude": 35.25344,
+      "longitude": -6.0796
+    },
+    {
+      "name": "Khemisset",
+      "latitude": 33.82404,
+      "longitude": -6.06627
+    },
+    {
+      "name": "Khenichet-sur Ouerrha",
+      "latitude": 34.44041,
+      "longitude": -5.67879
+    },
+    {
+      "name": "Khenifra",
+      "latitude": 32.93492,
+      "longitude": -5.66167
+    },
+    {
+      "name": "Khouribga",
+      "latitude": 32.88108,
+      "longitude": -6.9063
+    },
+    {
+      "name": "Ksar El Kebir",
+      "latitude": 35.00044,
+      "longitude": -5.90378
+    },
+    {
+      "name": "Laattaouia",
+      "latitude": 31.83532,
+      "longitude": -7.31431
+    },
+    {
+      "name": "Laayoune",
+      "latitude": 27.1418,
+      "longitude": -13.18797
+    },
+    {
+      "name": "Lahraouyine",
+      "latitude": 33.54138,
+      "longitude": -7.52848
+    },
+    {
+      "name": "Lakhsas",
+      "latitude": 29.36606,
+      "longitude": -9.75082
+    },
+    {
+      "name": "Lalla Mimouna",
+      "latitude": 34.84606,
+      "longitude": -6.06645
+    },
+    {
+      "name": "Laouamra",
+      "latitude": 35.06938,
+      "longitude": -6.08835
+    },
+    {
+      "name": "Larache",
+      "latitude": 35.19321,
+      "longitude": -6.15572
+    },
+    {
+      "name": "Lemhaya",
+      "latitude": 33.97716,
+      "longitude": -5.251
+    },
+    {
+      "name": "Loudaya",
+      "latitude": 31.63348,
+      "longitude": -8.24893
+    },
+    {
+      "name": "Lqoliaa",
+      "latitude": 30.29759,
+      "longitude": -9.46597
+    },
+    {
+      "name": "Madagh",
+      "latitude": 35.01032,
+      "longitude": -2.33701
+    },
+    {
+      "name": "Marrakesh",
+      "latitude": 31.63416,
+      "longitude": -7.99994
+    },
+    {
+      "name": "Martil",
+      "latitude": 35.61662,
+      "longitude": -5.27522
+    },
+    {
+      "name": "Matmata",
+      "latitude": 34.09914,
+      "longitude": -4.55219
+    },
+    {
+      "name": "Mdiq",
+      "latitude": 35.68313,
+      "longitude": -5.32871
+    },
+    {
+      "name": "Mechouar-Kasba",
+      "latitude": 31.6008,
+      "longitude": -7.98653
+    },
+    {
+      "name": "Mechraa Bel Ksiri",
+      "latitude": 34.57373,
+      "longitude": -5.95585
+    },
+    {
+      "name": "Mediouna",
+      "latitude": 33.45161,
+      "longitude": -7.51995
+    },
+    {
+      "name": "Meharrize",
+      "latitude": 26.14763,
+      "longitude": -11.0693
+    },
+    {
+      "name": "Mehdya",
+      "latitude": 34.25596,
+      "longitude": -6.67345
+    },
+    {
+      "name": "Meknes",
+      "latitude": 33.89352,
+      "longitude": -5.54727
+    },
+    {
+      "name": "Mellila",
+      "latitude": 33.38,
+      "longitude": -7.14
+    },
+    {
+      "name": "Melqa el Ouidane",
+      "latitude": 34.55964,
+      "longitude": -3.02321
+    },
+    {
+      "name": "Mers El Kheir",
+      "latitude": 33.86262,
+      "longitude": -6.92964
+    },
+    {
+      "name": "Mhamid",
+      "latitude": 29.82,
+      "longitude": -5.72
+    },
+    {
+      "name": "Midar",
+      "latitude": 34.94025,
+      "longitude": -3.53311
+    },
+    {
+      "name": "Midelt",
+      "latitude": 32.6852,
+      "longitude": -4.74512
+    },
+    {
+      "name": "Mirleft",
+      "latitude": 29.57829,
+      "longitude": -10.03245
+    },
+    {
+      "name": "Missour",
+      "latitude": 33.04893,
+      "longitude": -3.98947
+    },
+    {
+      "name": "Mohammedia",
+      "latitude": 33.68607,
+      "longitude": -7.38298
+    },
+    {
+      "name": "Moulay Abdallah",
+      "latitude": 33.19664,
+      "longitude": -8.58811
+    },
+    {
+      "name": "Moulay Ali Cherif",
+      "latitude": 31.28244,
+      "longitude": -4.26541
+    },
+    {
+      "name": "Moulay Bou 'azza",
+      "latitude": 33.22576,
+      "longitude": -6.19807
+    },
+    {
+      "name": "Moulay Bouchta",
+      "latitude": 34.48922,
+      "longitude": -5.13023
+    },
+    {
+      "name": "Moulay Bousselham",
+      "latitude": 34.88158,
+      "longitude": -6.29455
+    },
+    {
+      "name": "Moulay Brahim",
+      "latitude": 31.28785,
+      "longitude": -7.9683
+    },
+    {
+      "name": "Moulay Driss Zerhoun",
+      "latitude": 34.05555,
+      "longitude": -5.52132
+    },
+    {
+      "name": "Moulay Yacoub",
+      "latitude": 34.08793,
+      "longitude": -5.18171
+    },
+    {
+      "name": "Mrirt",
+      "latitude": 33.16427,
+      "longitude": -5.56722
+    },
+    {
+      "name": "My Drarga",
+      "latitude": 30.37733,
+      "longitude": -9.47342
+    },
+    {
+      "name": "Nador",
+      "latitude": 35.16813,
+      "longitude": -2.93352
+    },
+    {
+      "name": "New Fes",
+      "latitude": 34.05466,
+      "longitude": -5.00725
+    },
+    {
+      "name": "Oadar Temsia",
+      "latitude": 30.36531,
+      "longitude": -9.41044
+    },
+    {
+      "name": "Oualidia",
+      "latitude": 32.73372,
+      "longitude": -9.03059
+    },
+    {
+      "name": "Ouaouizeght",
+      "latitude": 32.15872,
+      "longitude": -6.35408
+    },
+    {
+      "name": "Ouaoula",
+      "latitude": 31.87,
+      "longitude": -6.75
+    },
+    {
+      "name": "Ouarzazate",
+      "latitude": 30.91894,
+      "longitude": -6.89341
+    },
+    {
+      "name": "Oued Amlil",
+      "latitude": 34.2,
+      "longitude": -4.28
+    },
+    {
+      "name": "Oued Laou",
+      "latitude": 35.4484,
+      "longitude": -5.09627
+    },
+    {
+      "name": "Oued Zem",
+      "latitude": 32.8627,
+      "longitude": -6.57359
+    },
+    {
+      "name": "Ouezzane",
+      "latitude": 34.79584,
+      "longitude": -5.57849
+    },
+    {
+      "name": "Ouijjane",
+      "latitude": 29.62777,
+      "longitude": -9.53959
+    },
+    {
+      "name": "Ouislane",
+      "latitude": 33.91406,
+      "longitude": -5.48969
+    },
+    {
+      "name": "Oujda",
+      "latitude": 34.68139,
+      "longitude": -1.90858
+    },
+    {
+      "name": "Oulad Ayad",
+      "latitude": 32.2,
+      "longitude": -6.8
+    },
+    {
+      "name": "Oulad Barhil",
+      "latitude": 30.64042,
+      "longitude": -8.46875
+    },
+    {
+      "name": "Oulad Daoud",
+      "latitude": 34.40438,
+      "longitude": -4.69342
+    },
+    {
+      "name": "Oulad El Rhadabne",
+      "latitude": 33.17521,
+      "longitude": -8.60592
+    },
+    {
+      "name": "Oulad Embarek",
+      "latitude": 32.27162,
+      "longitude": -6.44967
+    },
+    {
+      "name": "Oulad Frej",
+      "latitude": 32.95956,
+      "longitude": -8.2274
+    },
+    {
+      "name": "Oulad M'Rah",
+      "latitude": 32.91284,
+      "longitude": -7.26438
+    },
+    {
+      "name": "Oulad Tayeb",
+      "latitude": 33.94633,
+      "longitude": -4.99509
+    },
+    {
+      "name": "Oulad Teima",
+      "latitude": 30.39467,
+      "longitude": -9.20897
+    },
+    {
+      "name": "Oulad Yaich",
+      "latitude": 32.43498,
+      "longitude": -6.3245
+    },
+    {
+      "name": "Oulmes",
+      "latitude": 33.42585,
+      "longitude": -6.00137
+    },
+    {
+      "name": "Ourtzagh",
+      "latitude": 34.53477,
+      "longitude": -4.96878
+    },
+    {
+      "name": "Outat Oulad Al Haj",
+      "latitude": 33.34499,
+      "longitude": -3.70387
+    },
+    {
+      "name": "Rabat",
+      "latitude": 34.01325,
+      "longitude": -6.83255
+    },
+    {
+      "name": "Ras el Ma",
+      "latitude": 33.97399,
+      "longitude": -5.09613
+    },
+    {
+      "name": "Ras Kebdana",
+      "latitude": 35.14069,
+      "longitude": -2.42455
+    },
+    {
+      "name": "Ratba",
+      "latitude": 34.77772,
+      "longitude": -4.93989
+    },
+    {
+      "name": "Recani",
+      "latitude": 31.28318,
+      "longitude": -4.26565
+    },
+    {
+      "name": "Reggada",
+      "latitude": 29.58016,
+      "longitude": -9.70086
+    },
+    {
+      "name": "Riah",
+      "latitude": 33.15122,
+      "longitude": -7.37504
+    },
+    {
+      "name": "Ribat Al Khayr",
+      "latitude": 33.81518,
+      "longitude": -4.40717
+    },
+    {
+      "name": "Rich",
+      "latitude": 32.25644,
+      "longitude": -4.50152
+    },
+    {
+      "name": "Rislane",
+      "latitude": 34.76987,
+      "longitude": -2.46034
+    },
+    {
+      "name": "Rouadi",
+      "latitude": 35.14119,
+      "longitude": -4.13631
+    },
+    {
+      "name": "Sabaa Aiyoun",
+      "latitude": 33.90331,
+      "longitude": -5.36868
+    },
+    {
+      "name": "Saddina",
+      "latitude": 35.6141,
+      "longitude": -5.45191
+    },
+    {
+      "name": "Safi",
+      "latitude": 32.29939,
+      "longitude": -9.23718
+    },
+    {
+      "name": "Saidia",
+      "latitude": 35.08195,
+      "longitude": -2.22897
+    },
+    {
+      "name": "Sale",
+      "latitude": 34.0531,
+      "longitude": -6.79846
+    },
+    {
+      "name": "Sale Al Jadida",
+      "latitude": 33.99722,
+      "longitude": -6.74047
+    },
+    {
+      "name": "Sebt Bni Garfett",
+      "latitude": 35.25796,
+      "longitude": -5.83334
+    },
+    {
+      "name": "Sebt Gzoula",
+      "latitude": 32.10779,
+      "longitude": -9.08366
+    },
+    {
+      "name": "Sefrou",
+      "latitude": 33.83186,
+      "longitude": -4.828
+    },
+    {
+      "name": "Selouane",
+      "latitude": 35.07313,
+      "longitude": -2.9423
+    },
+    {
+      "name": "Senada",
+      "latitude": 35.07452,
+      "longitude": -4.21583
+    },
+    {
+      "name": "Settat",
+      "latitude": 33.00103,
+      "longitude": -7.61662
+    },
+    {
+      "name": "Setti Fatma",
+      "latitude": 31.22508,
+      "longitude": -7.67751
+    },
+    {
+      "name": "Sidi Abdallah",
+      "latitude": 32.53544,
+      "longitude": -7.83243
+    },
+    {
+      "name": "Sidi Abdallah Ghiat",
+      "latitude": 31.523,
+      "longitude": -7.833
+    },
+    {
+      "name": "Sidi Ahmed",
+      "latitude": 32.20807,
+      "longitude": -8.49141
+    },
+    {
+      "name": "Sidi Ali Ben Hamdouche",
+      "latitude": 33.28665,
+      "longitude": -8.32664
+    },
+    {
+      "name": "Sidi Allal El Bahraoui",
+      "latitude": 34.0077,
+      "longitude": -6.53082
+    },
+    {
+      "name": "Sidi Allal Tazi",
+      "latitude": 34.52257,
+      "longitude": -6.32197
+    },
+    {
+      "name": "Sidi Amar",
+      "latitude": 32.94987,
+      "longitude": -5.83225
+    },
+    {
+      "name": "Sidi Bennour",
+      "latitude": 32.65236,
+      "longitude": -8.42769
+    },
+    {
+      "name": "Sidi Bibi",
+      "latitude": 30.23784,
+      "longitude": -9.52877
+    },
+    {
+      "name": "Sidi Bou Lanouar",
+      "latitude": 32.86,
+      "longitude": -6.88
+    },
+    {
+      "name": "Sidi Bou Othmane",
+      "latitude": 31.90226,
+      "longitude": -7.94169
+    },
+    {
+      "name": "Sidi Bousber",
+      "latitude": 34.56283,
+      "longitude": -5.36208
+    },
+    {
+      "name": "Sidi Bouzid",
+      "latitude": 33.23151,
+      "longitude": -8.55062
+    },
+    {
+      "name": "Sidi Harazem",
+      "latitude": 34.02733,
+      "longitude": -4.88343
+    },
+    {
+      "name": "Sidi Ifni",
+      "latitude": 29.37975,
+      "longitude": -10.17299
+    },
+    {
+      "name": "Sidi Jaber",
+      "latitude": 32.38952,
+      "longitude": -6.42095
+    },
+    {
+      "name": "Sidi Kacem",
+      "latitude": 34.22149,
+      "longitude": -5.70775
+    },
+    {
+      "name": "Sidi Lamine",
+      "latitude": 32.90783,
+      "longitude": -6.05069
+    },
+    {
+      "name": "Sidi Lmokhtar",
+      "latitude": 31.57739,
+      "longitude": -9.01575
+    },
+    {
+      "name": "Sidi Moussa",
+      "latitude": 32.27209,
+      "longitude": -7.20095
+    },
+    {
+      "name": "Sidi Rahal",
+      "latitude": 33.47739,
+      "longitude": -7.93641
+    },
+    {
+      "name": "Sidi Rahhal",
+      "latitude": 31.65031,
+      "longitude": -7.47288
+    },
+    {
+      "name": "Sidi Redouane",
+      "latitude": 34.68692,
+      "longitude": -5.44538
+    },
+    {
+      "name": "Sidi Slimane",
+      "latitude": 34.26479,
+      "longitude": -5.92598
+    },
+    {
+      "name": "Sidi Slimane Echcharaa",
+      "latitude": 34.90818,
+      "longitude": -2.35055
+    },
+    {
+      "name": "Sidi Smai'il",
+      "latitude": 32.82461,
+      "longitude": -8.51122
+    },
+    {
+      "name": "Sidi Taibi",
+      "latitude": 34.18698,
+      "longitude": -6.68176
+    },
+    {
+      "name": "Sidi Yahia El Gharb",
+      "latitude": 34.30494,
+      "longitude": -6.30404
+    },
+    {
+      "name": "Sidi Yahya Ou Saad",
+      "latitude": 32.68011,
+      "longitude": -5.57738
+    },
+    {
+      "name": "Sidi Yahya Zaer",
+      "latitude": 33.82977,
+      "longitude": -6.91262
+    },
+    {
+      "name": "Sidi Zouine",
+      "latitude": 31.66914,
+      "longitude": -8.34541
+    },
+    {
+      "name": "Skhirate",
+      "latitude": 33.8527,
+      "longitude": -7.03171
+    },
+    {
+      "name": "Skhour Rehamna",
+      "latitude": 32.48244,
+      "longitude": -7.91533
+    },
+    {
+      "name": "Skoura",
+      "latitude": 31.06262,
+      "longitude": -6.5525
+    },
+    {
+      "name": "Smara",
+      "latitude": 26.73841,
+      "longitude": -11.67194
+    },
+    {
+      "name": "Smimou",
+      "latitude": 31.21014,
+      "longitude": -9.70863
+    },
+    {
+      "name": "Souk El Arba Des Ait Baha",
+      "latitude": 30.06958,
+      "longitude": -9.15465
+    },
+    {
+      "name": "Souk El Arbaa",
+      "latitude": 34.68473,
+      "longitude": -6.00344
+    },
+    {
+      "name": "Souk et Tnine Jorf el Mellah",
+      "latitude": 34.49162,
+      "longitude": -5.50846
+    },
+    {
+      "name": "Souq Al Had Bradya",
+      "latitude": 32.44928,
+      "longitude": -6.5366
+    },
+    {
+      "name": "Souq at Tlata des Loulad",
+      "latitude": 32.99471,
+      "longitude": -7.11982
+    },
+    {
+      "name": "Souq Khmis Ait Yadine",
+      "latitude": 33.9716,
+      "longitude": -6.01689
+    },
+    {
+      "name": "Souq Larb'a al Gharb",
+      "latitude": 34.68664,
+      "longitude": -6.00272
+    },
+    {
+      "name": "Souq Sebt Oulad Nemma",
+      "latitude": 32.2973,
+      "longitude": -6.70301
+    },
+    {
+      "name": "Tabant",
+      "latitude": 31.65255,
+      "longitude": -6.41049
+    },
+    {
+      "name": "Tabia",
+      "latitude": 32.03009,
+      "longitude": -6.79985
+    },
+    {
+      "name": "Tabouda",
+      "latitude": 34.71923,
+      "longitude": -5.1403
+    },
+    {
+      "name": "Tabount",
+      "latitude": 30.90321,
+      "longitude": -6.91579
+    },
+    {
+      "name": "Tadrart",
+      "latitude": 30.77477,
+      "longitude": -9.45951
+    },
+    {
+      "name": "Tafraout",
+      "latitude": 29.72449,
+      "longitude": -8.9747
+    },
+    {
+      "name": "Taghazout",
+      "latitude": 30.544,
+      "longitude": -9.707
+    },
+    {
+      "name": "Tahannout",
+      "latitude": 31.35236,
+      "longitude": -7.95012
+    },
+    {
+      "name": "Tahla",
+      "latitude": 34.04965,
+      "longitude": -4.42162
+    },
+    {
+      "name": "Talat-n-Ya'qoub",
+      "latitude": 30.98893,
+      "longitude": -8.18927
+    },
+    {
+      "name": "Taliouine",
+      "latitude": 30.52917,
+      "longitude": -7.91262
+    },
+    {
+      "name": "Talsint",
+      "latitude": 32.53599,
+      "longitude": -3.44143
+    },
+    {
+      "name": "Talzemt",
+      "latitude": 33.59,
+      "longitude": -4.19
+    },
+    {
+      "name": "Tamallalt",
+      "latitude": 31.81897,
+      "longitude": -7.51446
+    },
+    {
+      "name": "Tamanar",
+      "latitude": 31.00087,
+      "longitude": -9.67802
+    },
+    {
+      "name": "Tamansourt",
+      "latitude": 31.755,
+      "longitude": -8.11
+    },
+    {
+      "name": "Tameslouht",
+      "latitude": 31.49472,
+      "longitude": -8.09772
+    },
+    {
+      "name": "Tamesna",
+      "latitude": 33.81809,
+      "longitude": -6.91658
+    },
+    {
+      "name": "Tamorot",
+      "latitude": 34.93632,
+      "longitude": -4.7794
+    },
+    {
+      "name": "Tamri",
+      "latitude": 30.69602,
+      "longitude": -9.82972
+    },
+    {
+      "name": "Tan-Tan",
+      "latitude": 28.43799,
+      "longitude": -11.10321
+    },
+    {
+      "name": "Tanalt",
+      "latitude": 29.77548,
+      "longitude": -9.16796
+    },
+    {
+      "name": "Tangier",
+      "latitude": 35.76727,
+      "longitude": -5.79975
+    },
+    {
+      "name": "Taouima",
+      "latitude": 35.1299,
+      "longitude": -2.9279
+    },
+    {
+      "name": "Taouloukoult",
+      "latitude": 31.22218,
+      "longitude": -9.07943
+    },
+    {
+      "name": "Taounate",
+      "latitude": 34.53661,
+      "longitude": -4.64009
+    },
+    {
+      "name": "Taounza",
+      "latitude": 32.09368,
+      "longitude": -6.60607
+    },
+    {
+      "name": "Taourirt",
+      "latitude": 34.40731,
+      "longitude": -2.89732
+    },
+    {
+      "name": "Tarfaya",
+      "latitude": 27.9392,
+      "longitude": -12.92604
+    },
+    {
+      "name": "Targuist",
+      "latitude": 34.93769,
+      "longitude": -4.31856
+    },
+    {
+      "name": "Tarhjicht",
+      "latitude": 29.05827,
+      "longitude": -9.42877
+    },
+    {
+      "name": "Taroudant",
+      "latitude": 30.47028,
+      "longitude": -8.87695
+    },
+    {
+      "name": "Tarsouat",
+      "latitude": 29.58153,
+      "longitude": -9.02664
+    },
+    {
+      "name": "Tassila",
+      "latitude": 29.97134,
+      "longitude": -9.64195
+    },
+    {
+      "name": "Tata",
+      "latitude": 29.74409,
+      "longitude": -7.973
+    },
+    {
+      "name": "Taza",
+      "latitude": 34.21,
+      "longitude": -4.01
+    },
+    {
+      "name": "Tazarine",
+      "latitude": 33.88307,
+      "longitude": -4.1862
+    },
+    {
+      "name": "Tazemmourt",
+      "latitude": 30.40854,
+      "longitude": -8.829
+    },
+    {
+      "name": "Taznakht",
+      "latitude": 30.57836,
+      "longitude": -7.20341
+    },
+    {
+      "name": "Tazouta",
+      "latitude": 33.66991,
+      "longitude": -4.63392
+    },
+    {
+      "name": "Telouet",
+      "latitude": 31.28925,
+      "longitude": -7.23789
+    },
+    {
+      "name": "Temara",
+      "latitude": 33.92866,
+      "longitude": -6.90656
+    },
+    {
+      "name": "Tendrara",
+      "latitude": 33.04964,
+      "longitude": -2.00018
+    },
+    {
+      "name": "Teroual",
+      "latitude": 34.67452,
+      "longitude": -5.27331
+    },
+    {
+      "name": "Tetouan",
+      "latitude": 35.57845,
+      "longitude": -5.36837
+    },
+    {
+      "name": "Tichla",
+      "latitude": 21.5837,
+      "longitude": -14.97222
+    },
+    {
+      "name": "Tidili Mesfioua",
+      "latitude": 31.46586,
+      "longitude": -7.61199
+    },
+    {
+      "name": "Tiflet",
+      "latitude": 33.89469,
+      "longitude": -6.30649
+    },
+    {
+      "name": "Tifni",
+      "latitude": 31.62777,
+      "longitude": -6.94093
+    },
+    {
+      "name": "Tilmi",
+      "latitude": 31.81794,
+      "longitude": -5.76812
+    },
+    {
+      "name": "Timezgadiouine",
+      "latitude": 30.88366,
+      "longitude": -9.04548
+    },
+    {
+      "name": "Timezgana",
+      "latitude": 34.58,
+      "longitude": -4.73
+    },
+    {
+      "name": "Timoulilt",
+      "latitude": 32.20368,
+      "longitude": -6.4666
+    },
+    {
+      "name": "Tinajdad",
+      "latitude": 31.50764,
+      "longitude": -5.03293
+    },
+    {
+      "name": "Tine Biougra",
+      "latitude": 30.20942,
+      "longitude": -9.37922
+    },
+    {
+      "name": "Tinghir",
+      "latitude": 31.51472,
+      "longitude": -5.53278
+    },
+    {
+      "name": "Tiouli",
+      "latitude": 34.36679,
+      "longitude": -1.83705
+    },
+    {
+      "name": "Tiout",
+      "latitude": 30.3887,
+      "longitude": -8.69572
+    },
+    {
+      "name": "Tirhanimine",
+      "latitude": 35.23619,
+      "longitude": -3.95453
+    },
+    {
+      "name": "Tirhassaline",
+      "latitude": 32.7822,
+      "longitude": -5.65282
+    },
+    {
+      "name": "Tissa",
+      "latitude": 34.28791,
+      "longitude": -4.66372
+    },
+    {
+      "name": "Tit Mellil",
+      "latitude": 33.55808,
+      "longitude": -7.48647
+    },
+    {
+      "name": "Tizgane",
+      "latitude": 35.41211,
+      "longitude": -5.06836
+    },
+    {
+      "name": "Tizguine",
+      "latitude": 31.22836,
+      "longitude": -8.31611
+    },
+    {
+      "name": "Tiznit",
+      "latitude": 29.69742,
+      "longitude": -9.73162
+    },
+    {
+      "name": "Tiztoutine",
+      "latitude": 34.97159,
+      "longitude": -3.15273
+    },
+    {
+      "name": "Tlet El Hanchane",
+      "latitude": 31.52207,
+      "longitude": -9.43594
+    },
+    {
+      "name": "Touama",
+      "latitude": 31.53501,
+      "longitude": -7.49291
+    },
+    {
+      "name": "Tounfit",
+      "latitude": 32.46945,
+      "longitude": -5.24512
+    },
+    {
+      "name": "Youssoufia",
+      "latitude": 32.24634,
+      "longitude": -8.52941
+    },
+    {
+      "name": "Zag",
+      "latitude": 28.0221,
+      "longitude": -9.29397
+    },
+    {
+      "name": "Zagora",
+      "latitude": 30.33241,
+      "longitude": -5.8384
+    },
+    {
+      "name": "Zaio",
+      "latitude": 34.94282,
+      "longitude": -2.7329
+    },
+    {
+      "name": "Zaouia Ait Ishak",
+      "latitude": 32.76181,
+      "longitude": -5.72535
+    },
+    {
+      "name": "Zawit Al Bour",
+      "latitude": 30.67478,
+      "longitude": -8.17424
+    },
+    {
+      "name": "Zawyat an Nwacer",
+      "latitude": 33.37981,
+      "longitude": -7.61932
+    },
+    {
+      "name": "Zawyat ech Cheikh",
+      "latitude": 32.64445,
+      "longitude": -5.91826
+    },
+    {
+      "name": "Zayda",
+      "latitude": 32.81921,
+      "longitude": -4.96099
+    },
+    {
+      "name": "Zeghanghane",
+      "latitude": 35.15561,
+      "longitude": -3.00236
+    },
+    {
+      "name": "Zemamra",
+      "latitude": 32.62287,
+      "longitude": -8.70227
+    },
+    {
+      "name": "Zerkten",
+      "latitude": 31.4447,
+      "longitude": -7.39224
+    },
+    {
+      "name": "Zinat",
+      "latitude": 35.43,
+      "longitude": -5.4
+    },
+    {
+      "name": "Zirara",
+      "latitude": 34.24099,
+      "longitude": -5.7424
+    },
+    {
+      "name": "Zoualet",
+      "latitude": 33.93664,
+      "longitude": -5.46514
+    },
+    {
+      "name": "Zoumi",
+      "latitude": 34.80321,
+      "longitude": -5.34458
+    }
+  ]
+}

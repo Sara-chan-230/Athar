@@ -8,6 +8,9 @@ import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
 import AuthPage from "./pages/AuthPage";
 import CampaignsPage from "./pages/CampaignsPage";
+import CommunityPage from "./pages/CommunityPage";
+import AdminEntry from "./admin/AdminEntry";
+import DistributorEntry from "./distributor/DistributorEntry";
 
 export default function App() {
   return (
@@ -23,6 +26,9 @@ export default function App() {
           <Route path="/login" element={<AuthPage initialMode="login" />} />
           <Route path="/register" element={<AuthPage initialMode="register" />} />
           <Route path="/campaigns" element={<CampaignsPage />} />
+          <Route path="/community" element={<CommunityPage />} />
+          <Route path="/admin/*" element={<AdminEntry />} />
+          <Route path="/distributor/*" element={<DistributorEntry />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       )}

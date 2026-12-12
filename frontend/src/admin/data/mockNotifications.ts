@@ -1,0 +1,58 @@
+import type { AdminNotification } from "../types";
+
+export const mockNotifications: AdminNotification[] = [
+  {
+    id: "notif-1",
+    type: "aid",
+    title: "New critical aid request submitted",
+    message: "Mohammed El Hani (Dakhla) requested emergency food support after a fishing boat loss.",
+    at: "2026-12-12T07:48:00",
+    read: false,
+    route: "/admin/aid-requests/aid-4814",
+  },
+  {
+    id: "notif-2",
+    type: "beneficiary",
+    title: "New beneficiary verification pending",
+    message: "Hassan Laarabi (Agadir) uploaded housing damage documentation awaiting approval.",
+    at: "2026-12-12T06:55:00",
+    read: false,
+    route: "/admin/users",
+  },
+  {
+    id: "notif-3",
+    type: "report",
+    title: "Community post reported by 3 members",
+    message: "Flagged for suspected fraudulent donation solicitation. Immediate review needed.",
+    at: "2026-12-12T06:05:00",
+    read: false,
+    route: "/admin/community",
+  },
+  {
+    id: "notif-4",
+    type: "distribution",
+    title: "Distribution problem reported",
+    message: "DIST-26-905 (Dakhla) delayed at checkpoint — distributor Karim Zemmouri requested support.",
+    at: "2026-12-11T22:16:00",
+    read: false,
+    route: "/admin/distributions",
+  },
+  {
+    id: "notif-5",
+    type: "volunteer",
+    title: "Volunteer profile awaiting approval",
+    message: "Imane Sekkat submitted teaching & first aid certificates for review.",
+    at: "2026-12-11T17:22:00",
+    read: true,
+    route: "/admin/volunteering",
+  },
+  {
+    id: "notif-6",
+    type: "donation",
+    title: "New 1,200 MAD donation completed",
+    message: "Nadia El Idrissi contributed to Weekly family parcels — Tangier. Receipt ready.",
+    at: "2026-12-11T18:24:00",
+    read: true,
+    route: "/admin/donations",
+  },
+];

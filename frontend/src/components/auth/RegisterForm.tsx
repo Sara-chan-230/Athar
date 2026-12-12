@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { CheckCircle2, Eye, EyeOff, Upload } from "lucide-react";
 import {
+  persistAuthUser,
   registerUser,
   type HelperType,
   type UserRole,
@@ -134,6 +135,14 @@ export default function RegisterForm({
               situation,
               national_id: nationalId.trim() || undefined,
             });
+      if (res.user) {
+        persistAuthUser(res.user, false);
+      } else {
+        persistAuthUser(
+          { full_name: fullName, email, role: selectedRole, city },
+          false,
+        );
+      }
       setSuccessMsg(res.message);
       onFocusField();
     } catch (err) {

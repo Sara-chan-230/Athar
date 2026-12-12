@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import { useLocation, type Location } from "react-router-dom";
 import gsap from "gsap";
 import AtharLogo from "./AtharLogo";
@@ -7,12 +8,14 @@ const ROUTE_LABELS: Record<string, string> = {
   "/": "Home",
   "/about": "About Athar",
   "/campaigns": "Campaigns",
+  "/community": "Community",
   "/faq": "FAQ",
   "/contact": "Contact",
   "/privacy": "Privacy Policy",
   "/terms": "Terms of Use",
   "/login": "Sign In",
   "/register": "Create Account",
+  "/admin": "Control Center",
 };
 
 export default function PageTransition({
@@ -27,7 +30,8 @@ export default function PageTransition({
   const coralLayerRef = useRef<HTMLDivElement>(null);
   const nightLayerRef = useRef<HTMLDivElement>(null);
   const badgeRef = useRef<HTMLDivElement>(null);
-  const prevPathRef = useRef(location.pathname);
+  const prevLocationKeyRef = useRef(location.key);
+  const prevPathnameRef = useRef(location.pathname);
   const activeTlRef = useRef<gsap.core.Timeline | null>(null);
 
   useLayoutEffect(() => {
@@ -38,34 +42,52 @@ export default function PageTransition({
   }, []);
 
   useEffect(() => {
-    if (location.pathname === prevPathRef.current) {
+    const prevPath = prevPathnameRef.current;
+    prevPathnameRef.current = location.pathname;
+
+    if (location.key === prevLocationKeyRef.current) {
       setDisplayLocation(location);
       return;
     }
 
-    prevPathRef.current = location.pathname;
+    prevLocationKeyRef.current = location.key;
 
-    const prefersReduced =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-    if (prefersReduced) {
-      setDisplayLocation(location);
-      window.scrollTo(0, 0);
-      return;
-    }
-
-    const overlay = overlayRef.current;
-    const coral = coralLayerRef.current;
-    const night = nightLayerRef.current;
-    const badge = badgeRef.current;
-    if (!overlay || !coral || !night || !badge) {
+    // Internal Control Center navigation uses AdminShell's own sweep transition
+    if (prevPath.startsWith("/admin") && location.pathname.startsWith("/admin")) {
       setDisplayLocation(location);
       window.scrollTo(0, 0);
       return;
     }
 
     activeTlRef.current?.kill();
+    activeTlRef.current = null;
+
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const overlay = overlayRef.current;
+    const coral = coralLayerRef.current;
+    const night = nightLayerRef.current;
+    const badge = badgeRef.current;
+
+    if (!overlay || !coral || !night || !badge) {
+      setDisplayLocation(location);
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    if (prefersReduced) {
+      setDisplayLocation(location);
+      window.scrollTo(0, 0);
+      gsap.set(overlay, { pointerEvents: "none" });
+      gsap.set([coral, night], { yPercent: 100 });
+      gsap.set(badge, { y: 0, opacity: 0, scale: 1 });
+      return;
+    }
+
+    gsap.set([coral, night], { yPercent: 100 });
+    gsap.set(badge, { y: 18, opacity: 0, scale: 0.92 });
 
     const tl = gsap.timeline({
       onComplete: () => {
@@ -79,48 +101,57 @@ export default function PageTransition({
       .fromTo(
         coral,
         { yPercent: 100 },
-        { yPercent: 0, duration: 0.36, ease: "power4.inOut" },
+        { yPercent: 0, duration: 0.18, ease: "power3.inOut" },
       )
       .fromTo(
         night,
         { yPercent: 100 },
-        { yPercent: 0, duration: 0.4, ease: "power4.inOut" },
-        "-=0.26",
+        { yPercent: 0, duration: 0.22, ease: "power3.inOut" },
+        "-=0.12",
       )
       .fromTo(
         badge,
         { y: 18, opacity: 0, scale: 0.92 },
-        { y: 0, opacity: 1, scale: 1, duration: 0.24, ease: "power3.out" },
-        "-=0.14",
+        { y: 0, opacity: 1, scale: 1, duration: 0.14, ease: "power2.out" },
+        "-=0.08",
       )
       .add(() => {
-        setDisplayLocation(location);
+        // Commit heavy route pages before the overlay starts revealing them.
+        // This prevents GSAP/Lenis/3D mount work from interrupting the exit animation.
+        flushSync(() => setDisplayLocation(location));
         window.scrollTo(0, 0);
       })
       .to(badge, {
         y: -14,
         opacity: 0,
-        duration: 0.2,
+        duration: 0.1,
         ease: "power2.in",
-        delay: 0.08,
+        delay: 0.03,
       })
       .to(
         night,
-        { yPercent: -100, duration: 0.44, ease: "power4.inOut" },
-        "-=0.06",
+        { yPercent: -100, duration: 0.22, ease: "power3.inOut" },
+        "-=0.03",
       )
       .to(
         coral,
-        { yPercent: -100, duration: 0.4, ease: "power4.inOut" },
-        "-=0.32",
+        { yPercent: -100, duration: 0.2, ease: "power3.inOut" },
+        "-=0.14",
       );
   }, [location]);
+
+  useEffect(() => {
+    return () => {
+      activeTlRef.current?.kill();
+      activeTlRef.current = null;
+    };
+  }, []);
 
   const targetTitle = ROUTE_LABELS[location.pathname] ?? "Athar";
 
   return (
     <>
-      <div key={displayLocation.pathname}>{children(displayLocation)}</div>
+      <div key={displayLocation.key}>{children(displayLocation)}</div>
 
       <div
         ref={overlayRef}

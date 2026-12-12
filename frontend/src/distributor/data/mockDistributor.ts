@@ -1,0 +1,106 @@
+import type {
+  DistributorDistribution,
+  DistributorNotification,
+  DistributorProfile,
+} from "../types";
+
+export const distributorProfile: DistributorProfile = {
+  name: "Karim Zemmouri",
+  email: "karim.z@athar.ma",
+  phone: "+212 661-880-512",
+  city: "Oujda",
+  address: "Quartier Al Qods, Oujda",
+  employeeId: "ATH-DIS-013",
+  vehicle: "Utility van · 14-ATH-04",
+  status: "active",
+};
+
+export const mockDistributorDistributions: DistributorDistribution[] = [
+  {
+    id: "dist-905",
+    reference: "DIST-26-905",
+    title: "Winter Relief Packages",
+    linked: "Campaign",
+    campaignTitle: "Winter family parcels — Oriental",
+    city: "Oujda",
+    region: "Oriental",
+    location: "Beni Drar Coordination Centre",
+    recipient: "400 Registered Oriental Households",
+    scheduledAt: "2026-12-14T10:00:00",
+    status: "awaiting_pickup",
+    progress: 20,
+    items: [
+      { id: "i1", name: "Thermal blankets", expected: 90, delivered: 0, unit: "packages" },
+      { id: "i2", name: "Solar lanterns", expected: 90, delivered: 0, unit: "units" },
+      { id: "i3", name: "Food packages", expected: 90, delivered: 0, unit: "packages" },
+    ],
+    timeline: [
+      { id: "t1", label: "Assigned", at: "2026-12-11T14:30", completed: true },
+      { id: "t2", label: "Accepted", at: "", completed: false },
+      { id: "t3", label: "Picked Up", at: "", completed: false },
+      { id: "t4", label: "In Progress", at: "", completed: false },
+      { id: "t5", label: "Delivered", at: "", completed: false },
+      { id: "t6", label: "Awaiting Admin Validation", at: "", completed: false },
+    ],
+  },
+  {
+    id: "dist-901",
+    reference: "DIST-26-901",
+    title: "Food Parcel Dispatch",
+    linked: "Aid Request",
+    aidRequestRef: "REQ-26-4812",
+    city: "Oujda",
+    region: "Oriental",
+    location: "Oujda Central Hub → Beni Drar",
+    recipient: "400 Registered Oriental Households",
+    scheduledAt: "2026-12-13T08:30:00",
+    status: "in_progress",
+    progress: 62,
+    items: [
+      { id: "i1", name: "Food boxes", expected: 400, delivered: 248, unit: "boxes" },
+      { id: "i2", name: "Wool blankets", expected: 400, delivered: 248, unit: "packs" },
+    ],
+    timeline: [
+      { id: "t1", label: "Assigned", at: "2026-12-11T10:00", completed: true },
+      { id: "t2", label: "Accepted", at: "2026-12-11T10:30", completed: true },
+      { id: "t3", label: "Picked Up", at: "2026-12-12T07:20", completed: true },
+      { id: "t4", label: "In Progress", at: "2026-12-12T09:05", completed: true },
+      { id: "t5", label: "Delivered", at: "", completed: false },
+      { id: "t6", label: "Awaiting Admin Validation", at: "", completed: false },
+    ],
+  },
+  {
+    id: "dist-906",
+    reference: "DIST-26-906",
+    title: "Direct Food Parcels",
+    linked: "Campaign",
+    campaignTitle: "Weekly family parcels — Tangier",
+    city: "Tangier",
+    region: "Tanger-Tétouan",
+    location: "Beni Makada Distribution Point",
+    recipient: "150 Tangier Partner Families",
+    scheduledAt: "2026-11-21T09:00:00",
+    status: "completed",
+    progress: 100,
+    validationStatus: "validated",
+    proofUrl: "/images/health.jpg",
+    items: [
+      { id: "i1", name: "Fresh food parcels", expected: 150, delivered: 150, unit: "parcels" },
+      { id: "i2", name: "Hygiene kits", expected: 150, delivered: 150, unit: "kits" },
+    ],
+    timeline: [
+      { id: "t1", label: "Assigned", at: "2026-11-19T10:00", completed: true },
+      { id: "t2", label: "Accepted", at: "2026-11-19T11:15", completed: true },
+      { id: "t3", label: "Picked Up", at: "2026-11-21T07:10", completed: true },
+      { id: "t4", label: "In Progress", at: "2026-11-21T08:00", completed: true },
+      { id: "t5", label: "Delivered", at: "2026-11-21T12:30", completed: true },
+      { id: "t6", label: "Completed", at: "2026-11-22T09:00", completed: true },
+    ],
+  },
+];
+
+export const mockDistributorNotifications: DistributorNotification[] = [
+  { id: "n1", title: "New assignment", message: "DIST-26-905 Winter Relief Packages was assigned to you.", at: "2026-12-12T08:10:00", read: false, tone: "info" },
+  { id: "n2", title: "Proof requested", message: "Admin requested clearer proof for DIST-26-901.", at: "2026-12-12T07:30:00", read: false, tone: "warning" },
+  { id: "n3", title: "Delivery validated", message: "DIST-26-906 was validated by the administration.", at: "2026-11-22T09:00:00", read: true, tone: "success" },
+];

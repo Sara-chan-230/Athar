@@ -2,11 +2,9 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ArrowUpRight, X } from "lucide-react";
-import {
-  fetchCampaigns,
-  getStaticCampaigns,
-  type Campaign,
-} from "../../services/campaignsService";
+import type { Campaign } from "../../services/campaignsService";
+import { getAtlasCampaigns } from "../../services/atlasService";
+import { getMoroccoMapLocation } from "../../services/moroccoCitiesService";
 import MoroccoContourMap3D from "../scene/MoroccoContourMap3D";
 import { WebGLErrorBoundary } from "../../utils/webgl";
 
@@ -19,8 +17,50 @@ export default function MoroccoMapSection({
   showFallback,
   reducedMotion,
 }: MoroccoMapSectionProps) {
-  const [campaigns, setCampaigns] = useState<Campaign[]>(() => getStaticCampaigns());
-  const mapCampaigns = useMemo(() => campaigns.filter((c) => c.showOnMap), [campaigns]);
+  const mapCampaigns = useMemo<Campaign[]>(() => {
+    const latestCampaigns = [...getAtlasCampaigns()]
+      .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+      .slice(0, 6);
+
+    return latestCampaigns.map((campaign) => {
+      const location = getMoroccoMapLocation(campaign.city);
+      if (!location) {
+        throw new Error(`No Moroccan map coordinates found for "${campaign.city}".`);
+      }
+
+      const isVolunteer = campaign.type === "volunteering";
+      const volunteersJoined = campaign.sessions.reduce(
+        (total, session) => total + session.participations_count,
+        0,
+      );
+      const volunteersNeeded = campaign.sessions.reduce(
+        (total, session) => total + session.capacity,
+        0,
+      );
+
+      return {
+        id: String(campaign.id),
+        type: isVolunteer ? "volunteer" : "donation",
+        city: campaign.city,
+        countryLabel: `MOROCCO · ${campaign.city.toUpperCase()}`,
+        category: campaign.category.name,
+        title: campaign.title,
+        description: campaign.description,
+        progressPct: campaign.progress_pct ?? 0,
+        raisedAmount: campaign.collected_amount ?? 0,
+        goalAmount: campaign.goal_amount ?? 0,
+        volunteersJoined,
+        volunteersNeeded,
+        imagePath: campaign.cover_image,
+        imageAlt: campaign.title,
+        showOnMap: true,
+        mapX: location.mapX,
+        mapZ: location.mapZ,
+        elevationLabel: `${location.latitude.toFixed(2)}° N · ${Math.abs(location.longitude).toFixed(2)}° W`,
+        impactNote: campaign.summary,
+      };
+    });
+  }, []);
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
   const [cardCoords, setCardCoords] = useState<{ left: number; top: number } | null>(null);
   const [burstKey, setBurstKey] = useState(0);
@@ -31,12 +71,6 @@ export default function MoroccoMapSection({
   const pinRefs = useRef<(HTMLDivElement | null)[]>([]);
   const hoverCardRef = useRef<HTMLDivElement>(null);
   const closeTimerRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    void fetchCampaigns().then((data) => {
-      setCampaigns(data);
-    });
-  }, []);
 
   const activeSpot = activeSpotId
     ? mapCampaigns.find((c) => c.id === activeSpotId) ?? null
