@@ -99,6 +99,11 @@ export default function CampaignCard({
                   style={{ width: `${campaign.progress_pct ?? 0}%` }}
                 />
               </div>
+              {(campaign.demo_donation_count ?? 0) > 0 && (
+                <p className="mt-2 text-[10px] leading-relaxed text-[#746e87]">
+                  Includes local demo submissions · no money transferred
+                </p>
+              )}
             </div>
           ) : (
             <div className="space-y-1.5 text-xs text-[#5d5780]">

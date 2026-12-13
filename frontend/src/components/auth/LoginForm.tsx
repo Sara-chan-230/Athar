@@ -47,11 +47,22 @@ export default function LoginForm({
       };
       persistAuthUser(sessionUser, remember);
       if (sessionUser.role === "helper") {
-        navigate("/helper", { replace: true });
+        const donationReturn = continueTo && /^\/donate\/[a-zA-Z0-9-]+(?:\?.*)?$/.test(continueTo)
+          ? continueTo
+          : "/helper";
+        navigate(donationReturn, { replace: true });
         return;
       }
       if (sessionUser.role === "beneficiary") {
         navigate("/beneficiary", { replace: true });
+        return;
+      }
+      if (sessionUser.role === "admin") {
+        navigate("/admin", { replace: true });
+        return;
+      }
+      if (sessionUser.role === "distributor") {
+        navigate("/distributor", { replace: true });
         return;
       }
       setSuccessMsg(res.message);

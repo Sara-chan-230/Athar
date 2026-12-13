@@ -27,6 +27,7 @@ const STATUS_CLASS: Record<string, string> = {
   suspended: "suspended",
   completed: "approved",
   refunded: "rejected",
+  demo: "in_review",
 };
 
 export function StatusPill({

@@ -3,7 +3,6 @@ import { Link, useLocation } from "react-router-dom";
 import gsap from "gsap";
 import { ArrowUpRight, X } from "lucide-react";
 import AtharLogo from "./AtharLogo";
-import SoundToggle from "./SoundToggle";
 
 export const MENU_PAGES = [
   {
@@ -234,18 +233,15 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
                 </span>
               </Link>
 
-              <div className="flex items-center gap-2.5">
-                <SoundToggle />
-                <button
-                  type="button"
-                  data-cursor-hover
-                  onClick={() => setMenuOpen(false)}
-                  aria-label="Close menu"
-                  className="grid size-10 cursor-pointer place-items-center rounded-full border border-[#16103a]/12 bg-[#f7f7fc] text-[#16103a] transition hover:rotate-90 hover:border-[#ff6b4a] hover:bg-[#ff6b4a] hover:text-white"
-                >
-                  <X size={17} aria-hidden="true" />
-                </button>
-              </div>
+              <button
+                type="button"
+                data-cursor-hover
+                onClick={() => setMenuOpen(false)}
+                aria-label="Close menu"
+                className="grid size-10 cursor-pointer place-items-center rounded-full border border-[#16103a]/12 bg-[#f7f7fc] text-[#16103a] transition hover:rotate-90 hover:border-[#ff6b4a] hover:bg-[#ff6b4a] hover:text-white"
+              >
+                <X size={17} aria-hidden="true" />
+              </button>
             </div>
 
             {/* Typographic Single-Column Editorial Navigation (No Images) */}
@@ -332,13 +328,6 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
                   className="rounded-full bg-[#5b2ee5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
                 >
                   Register
-                </Link>
-                <Link
-                  to="/admin"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full border border-[#5b2ee5]/25 bg-[#eceaff] px-4 py-2 text-xs font-semibold text-[#5b2ee5] transition hover:bg-[#5b2ee5] hover:text-white"
-                >
-                  Admin Desk
                 </Link>
               </div>
 

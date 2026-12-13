@@ -4,6 +4,7 @@ import { mockDonations } from "../admin/data/mockCampaigns";
 import { mockApplications, mockSessions, mockUsers, mockVolunteerProfiles } from "../admin/data/mockOperations";
 import { getAtlasCampaigns, type AtlasCampaign, type AtlasSession } from "../services/atlasService";
 import type { AuthUser } from "../services/authService";
+import { getDemoDonations, subscribeToDemoDonations } from "../services/demoDonationStore";
 import {
   allStatesPreviewParticipations,
   getPreviewDonations,
@@ -112,7 +113,7 @@ function getInitialProfile(user: AuthUser): HelperProfile {
   const base: HelperProfile = previewProfile ?? {
     fullName: sampleUser?.name ?? user.full_name,
     email: user.email,
-    phone: sampleUser?.phone ?? "",
+    phone: sampleUser?.phone ?? user.phone ?? "",
     city,
     bio: sampleVolunteer?.intro ?? "",
     skills: sampleVolunteer?.skills ?? [],
@@ -199,6 +200,7 @@ function getLocalParticipations(email: string): HelperParticipation[] {
 export function HelperProvider({ user, children }: { user: AuthUser; children: ReactNode }) {
   const [profile, setProfile] = useState(() => getInitialProfile(user));
   const [localParticipations, setLocalParticipations] = useState(() => getLocalParticipations(user.email));
+  const [demoDonations, setDemoDonations] = useState(() => getDemoDonations());
   const [toast, setToast] = useState<HelperToast | null>(null);
   const sampleDonations = useMemo(
     () => DEVELOPMENT_DATA
@@ -208,6 +210,12 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
       : [],
     [user.email],
   );
+  const donations = useMemo(() => [
+    ...demoDonations.filter((item) =>
+      (item.donorAccountEmail ?? item.donorEmail).toLowerCase() === user.email.toLowerCase(),
+    ),
+    ...sampleDonations,
+  ], [demoDonations, sampleDonations, user.email]);
   const sampleParticipations = useMemo(() => getSampleParticipations(user.email), [user.email]);
   const campaigns = useMemo(() => getAtlasCampaigns(), []);
   const volunteerProgress = useMemo(
@@ -220,6 +228,11 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
     const timeout = window.setTimeout(() => setToast(null), 4200);
     return () => window.clearTimeout(timeout);
   }, [toast]);
+
+  useEffect(() => {
+    const refresh = () => setDemoDonations(getDemoDonations());
+    return subscribeToDemoDonations(refresh);
+  }, []);
 
   const notify = useCallback((tone: HelperToast["tone"], title: string, message?: string) => {
     setToast({ id: Date.now(), tone, title, message });
@@ -383,11 +396,13 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
   }, [localParticipations, sampleParticipations]);
 
   const activities = useMemo<HelperActivity[]>(() => [
-    ...sampleDonations.map((donation) => ({
+    ...donations.map((donation) => ({
       id: donation.id,
       type: "Donation" as const,
       title: donation.campaignTitle,
-      detail: `${donation.amount.toLocaleString()} ${donation.currency} · ${donation.status}`,
+      detail: donation.status === "demo"
+        ? `${donation.amount.toLocaleString()} ${donation.currency} · demo record, no payment`
+        : `${donation.amount.toLocaleString()} ${donation.currency} · ${donation.status}`,
       at: donation.date,
     })),
     ...participations.map((participation) => ({
@@ -397,12 +412,12 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
       detail: `${participation.campaignTitle} · ${participation.status}${participation.rejectionReason ? ` · Reason: ${participation.rejectionReason}` : ""}`,
       at: participation.activityAt,
     })),
-  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()), [sampleDonations, participations]);
+  ].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()), [donations, participations]);
 
   const value = useMemo<HelperContextValue>(() => ({
     profile,
     volunteerProgress,
-    donations: sampleDonations,
+    donations,
     participations,
     campaigns,
     activities,
@@ -414,7 +429,7 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
     registerForSession,
     cancelParticipation,
     notify,
-  }), [profile, volunteerProgress, sampleDonations, participations, campaigns, activities, toast, saveProfile, saveVolunteerDraft, submitVolunteerProfile, registerForSession, cancelParticipation, notify]);
+  }), [profile, volunteerProgress, donations, participations, campaigns, activities, toast, saveProfile, saveVolunteerDraft, submitVolunteerProfile, registerForSession, cancelParticipation, notify]);
 
   return <HelperContext.Provider value={value}>{children}</HelperContext.Provider>;
 }

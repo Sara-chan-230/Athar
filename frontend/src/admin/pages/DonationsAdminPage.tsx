@@ -1,7 +1,10 @@
 import { useMemo, useRef, useState } from "react";
 import { Download, Eye, FileText, RotateCcw, Search } from "lucide-react";
 import { useAdmin } from "../state/AdminStore";
-import { downloadDonationReceiptPdf } from "../services/pdfReceipt";
+import {
+  downloadDemoDonationConfirmationPdf,
+  downloadDonationReceiptPdf,
+} from "../services/pdfReceipt";
 import type { DonationRecord, DonationStatus } from "../types";
 import {
   EmptyState,
@@ -61,6 +64,7 @@ export default function DonationsAdminPage() {
       completedCount: completed.length,
       pendingCount: state.donations.filter((d) => d.status === "pending").length,
       refundedCount: state.donations.filter((d) => d.status === "refunded").length,
+      demoCount: state.donations.filter((d) => d.status === "demo").length,
     };
   }, [state.donations]);
 
@@ -87,7 +91,7 @@ export default function DonationsAdminPage() {
       <SectionHeader
         eyebrow="Operations · Financial Ledger"
         title="Donations & PDF Receipts"
-        description="Inspect donation settlements in MAD, preview/download branded Athar PDF receipts for completed contributions, or simulate administrative refunds."
+        description="Review the donation ledger and local academic-demo submissions. Demo records do not represent payments or transfers."
       />
 
       {/* Summary strip */}
@@ -124,6 +128,12 @@ export default function DonationsAdminPage() {
             {totals.refundedCount}
           </div>
         </div>
+        <div className="ath-card ath-card-flat ath-card-pad">
+          <div className="ath-kpi-label">Demo Submissions · Not Payments</div>
+          <div className="ath-serif ath-tnum" style={{ fontSize: 30, marginTop: 6, color: "#5B4BDB" }}>
+            {totals.demoCount}
+          </div>
+        </div>
       </div>
 
       {/* Filters */}
@@ -151,13 +161,14 @@ export default function DonationsAdminPage() {
           onChange={(e) => setCampaignFilter(e.target.value)}
         >
           <option value="all">All campaigns</option>
-          {state.campaigns
+          {Array.from(new Map([
+            ...state.campaigns
             .filter((c) => c.kind === "financial")
-            .map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
+            .map((c) => [c.id, c.title] as const),
+            ...state.donations.map((donation) => [donation.campaignId, donation.campaignTitle] as const),
+          ])).map(([id, title]) => (
+            <option key={id} value={id}>{title}</option>
+          ))}
         </select>
 
         <select
@@ -172,6 +183,7 @@ export default function DonationsAdminPage() {
           <option value="pending">Pending</option>
           <option value="refunded">Refunded</option>
           <option value="failed">Failed</option>
+          <option value="demo">Demo mode · no payment</option>
         </select>
 
         <input
@@ -202,7 +214,7 @@ export default function DonationsAdminPage() {
                   <th>Donor</th>
                   <th>Campaign</th>
                   <th>Amount</th>
-                  <th>Method</th>
+                  <th>Method / type</th>
                   <th>Date</th>
                   <th>Status</th>
                   <th style={{ textAlign: "right" }}>Receipt</th>
@@ -210,7 +222,8 @@ export default function DonationsAdminPage() {
               </thead>
               <tbody>
                 {filtered.map((d) => {
-                  const canReceipt = d.status === "completed";
+                  const canReceipt = d.status === "completed" || d.status === "demo";
+                  const isDemoRecord = d.status === "demo";
                   return (
                     <tr key={d.id}>
                       <td style={{ fontFamily: "monospace", fontSize: 12.5, fontWeight: 600 }}>
@@ -225,7 +238,7 @@ export default function DonationsAdminPage() {
                       <td style={{ maxWidth: 230 }}>{d.campaignTitle}</td>
                       <td className="ath-num">{money(d.amount)}</td>
                       <td style={{ textTransform: "uppercase", fontSize: 11.5, fontWeight: 600 }}>
-                        {d.method}
+                        {isDemoRecord ? "DEMO MODE" : d.method}
                       </td>
                       <td style={{ color: "var(--ath-mute)", fontSize: 12.5 }}>
                         {shortTime(d.date)}
@@ -248,17 +261,23 @@ export default function DonationsAdminPage() {
                             className="ath-btn ath-btn-coral ath-btn-sm ath-btn-icon"
                             disabled={!canReceipt}
                             title={
-                              canReceipt
+                              d.status === "completed"
                                 ? `Download PDF receipt (${d.receiptNumber})`
-                                : "Valid receipts are only issued for completed donations"
+                                : isDemoRecord
+                                  ? "Download academic demo confirmation"
+                                  : "Valid receipts are only issued for completed donations"
                             }
-                            aria-label={`Download PDF receipt for ${d.reference}`}
+                            aria-label={`Download ${isDemoRecord ? "demo confirmation" : "PDF receipt"} for ${d.reference}`}
                             onClick={() => {
-                              downloadDonationReceiptPdf(d, state.settings);
+                              if (isDemoRecord) {
+                                downloadDemoDonationConfirmationPdf(d);
+                              } else {
+                                downloadDonationReceiptPdf(d, state.settings);
+                              }
                               actions.toast(
                                 "success",
-                                "PDF receipt downloaded",
-                                `${d.receiptNumber}.pdf saved.`,
+                                isDemoRecord ? "Demo confirmation downloaded" : "PDF receipt downloaded",
+                                isDemoRecord ? `${d.reference} confirmation saved.` : `${d.receiptNumber}.pdf saved.`,
                               );
                             }}
                           >
@@ -303,26 +322,40 @@ export default function DonationsAdminPage() {
                   <div>
                     <dt className="ath-label">Payment Method</dt>
                     <dd style={{ margin: "3px 0 0", fontSize: 13.5, textTransform: "uppercase" }}>
-                      {selected.method}
+                      {selected.status === "demo" ? "Not applicable — no payment was processed" : selected.method}
                     </dd>
                   </div>
                   <div>
                     <dt className="ath-label">Receipt Status</dt>
                     <dd style={{ margin: "3px 0 0", fontSize: 13.5, fontWeight: 600 }}>
-                      {selected.status === "completed"
+                      {selected.status === "demo"
+                        ? "Demo confirmation available"
+                        : selected.status === "completed"
                         ? `Issued (${selected.receiptNumber})`
                         : "Unavailable (not completed)"}
                     </dd>
                   </div>
                 </div>
                 <div>
-                  <dt className="ath-label">Transaction Reference</dt>
+                  <dt className="ath-label">{selected.status === "demo" ? "Transaction" : "Transaction Reference"}</dt>
                   <dd style={{ margin: "3px 0 0", fontSize: 13, fontFamily: "monospace" }}>
-                    {selected.transactionRef}
+                    {selected.status === "demo" ? "Not applicable — demo only" : selected.transactionRef}
                   </dd>
                 </div>
+                {selected.message && (
+                  <div>
+                    <dt className="ath-label">Donor message</dt>
+                    <dd style={{ margin: "3px 0 0", fontSize: 13.5 }}>{selected.message}</dd>
+                  </div>
+                )}
               </dl>
             </div>
+
+            {selected.status === "demo" && (
+              <p className="ath-protect" style={{ marginTop: 16, width: "100%" }}>
+                Academic demonstration only. No real payment was collected or transferred.
+              </p>
+            )}
 
             {selected.status === "refunded" && selected.refundReason && (
               <div className="ath-protect" style={{ marginTop: 16, width: "100%" }}>
@@ -347,14 +380,19 @@ export default function DonationsAdminPage() {
               <button
                 type="button"
                 className="ath-btn ath-btn-coral"
-                disabled={selected.status !== "completed"}
+                disabled={selected.status !== "completed" && selected.status !== "demo"}
                 onClick={() => {
-                  downloadDonationReceiptPdf(selected, state.settings);
-                  actions.toast("success", "PDF downloaded", `${selected.receiptNumber}.pdf`);
+                  if (selected.status === "demo") {
+                    downloadDemoDonationConfirmationPdf(selected);
+                    actions.toast("success", "Demo confirmation downloaded", `${selected.reference} confirmation saved.`);
+                  } else {
+                    downloadDonationReceiptPdf(selected, state.settings);
+                    actions.toast("success", "PDF downloaded", `${selected.receiptNumber}.pdf`);
+                  }
                 }}
               >
                 <Download size={15} />
-                Download PDF
+                {selected.status === "demo" ? "Download demo confirmation" : "Download PDF"}
               </button>
               {selected.status === "completed" && (
                 <button

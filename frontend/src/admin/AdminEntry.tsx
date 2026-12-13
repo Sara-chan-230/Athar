@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
+import { getAuthUser } from "../services/authService";
 import { AdminProvider } from "./state/AdminStore";
 import AdminLoader from "./components/AdminLoader";
 import AdminShell from "./components/AdminShell";
@@ -17,6 +18,14 @@ import SettingsAdminPage from "./pages/SettingsAdminPage";
 import "./styles/admin.css";
 
 export default function AdminEntry() {
+  const authUser = getAuthUser();
+  if (!authUser) {
+    return <Navigate to="/internal/login" replace state={{ accessIssue: "Sign in with an authorized Athar staff account to continue." }} />;
+  }
+  if (authUser.role !== "admin") {
+    return <Navigate to="/internal/login" replace state={{ accessIssue: "This account can't access the administrator workspace." }} />;
+  }
+
   return (
     <AdminProvider>
       <div className="athar-admin">

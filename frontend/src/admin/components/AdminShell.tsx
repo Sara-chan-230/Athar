@@ -25,6 +25,7 @@ import {
 import { useAdmin } from "../state/AdminStore";
 import { usePageEnter } from "../hooks/motion";
 import AtharLogo from "../../components/ui/AtharLogo";
+import { clearAuthUser } from "../../services/authService";
 
 interface NavItem {
   label: string;
@@ -208,6 +209,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const headerRef = useRef<HTMLElement>(null);
   const notifPanelRef = useRef<HTMLDivElement>(null);
   const profilePanelRef = useRef<HTMLDivElement>(null);
+  const signOut = () => {
+    clearAuthUser();
+    navigate("/internal/login", { replace: true });
+  };
 
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -412,13 +417,13 @@ export default function AdminShell({ children }: { children: ReactNode }) {
           </div>
           <button
             type="button"
-            onClick={() => navigate("/")}
-            title={collapsed ? "Logout to Public Site" : undefined}
+            onClick={signOut}
+            title={collapsed ? "Sign out" : undefined}
             className="ath-nav-item"
             style={{ marginTop: 10, width: "100%", height: 38, fontSize: 12.5, background: "transparent", border: 0, cursor: "pointer" }}
           >
             <LogOut size={15} aria-hidden="true" />
-            <span>Logout · Public site</span>
+            <span>Sign out</span>
           </button>
         </div>
       </aside>
@@ -655,7 +660,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 </button>
                 <button
                   type="button"
-                  onClick={() => navigate("/")}
+                  onClick={signOut}
                   className="ath-profile-action danger"
                   style={{
                     width: "100%",
@@ -672,7 +677,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                   }}
                 >
                   <LogOut size={14} />
-                  Logout to Public Site
+                  Sign out
                 </button>
               </div>
             )}

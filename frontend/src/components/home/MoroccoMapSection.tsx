@@ -48,6 +48,7 @@ export default function MoroccoMapSection({
         description: campaign.description,
         progressPct: campaign.progress_pct ?? 0,
         raisedAmount: campaign.collected_amount ?? 0,
+        demoDonationCount: campaign.demo_donation_count ?? 0,
         goalAmount: campaign.goal_amount ?? 0,
         volunteersJoined,
         volunteersNeeded,
@@ -400,6 +401,11 @@ export default function MoroccoMapSection({
                     <ArrowUpRight size={13} aria-hidden="true" />
                   </Link>
                 </div>
+                {activeSpot.type === "donation" && (activeSpot.demoDonationCount ?? 0) > 0 && (
+                  <p className="mt-2 text-[10px] leading-relaxed text-[#746e87]">
+                    Includes local academic demo submissions · no money transferred
+                  </p>
+                )}
               </div>
             </article>
           </div>

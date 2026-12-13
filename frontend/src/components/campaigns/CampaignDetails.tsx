@@ -145,19 +145,24 @@ export default function CampaignDetails({
                   style={{ width: `${campaign.progress_pct ?? 0}%` }}
                 />
               </div>
+              {(campaign.demo_donation_count ?? 0) > 0 && (
+                <p className="mt-2 text-[11px] leading-relaxed text-[#746e87]">
+                  Includes {campaign.demo_donation_count} local demo {campaign.demo_donation_count === 1 ? "submission" : "submissions"} ({(campaign.demo_collected_amount ?? 0).toLocaleString()} {campaign.currency}). No real money was transferred.
+                </p>
+              )}
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#12102B]/10 pt-5">
-                <p className="text-xs text-[#5d5780]">
-                  Sign in as a Helper to support this campaign through Athar&apos;s verified
-                  payment flow.
+                <p className="max-w-md text-xs leading-relaxed text-[#5d5780]">
+                  Helpers can record a donation in academic demo mode. No payment is collected
+                  or transferred.
                 </p>
                 <Link
-                  to="/login"
+                  to={`/donate/${campaign.id}`}
                   onClick={onClose}
                   className="inline-flex items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105"
                 >
                   <HeartHandshake size={16} aria-hidden="true" />
-                  <span>Support campaign</span>
+                  <span>Donate Now</span>
                   <ArrowUpRight size={15} aria-hidden="true" />
                 </Link>
               </div>

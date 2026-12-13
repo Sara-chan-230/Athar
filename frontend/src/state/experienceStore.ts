@@ -1,7 +1,6 @@
 // Shared 60fps mutable store read inside R3F/Three.js animation loops with zero React re-renders.
 
 export const experienceStore = {
-  soundEnabled: false,
   reducedMotion: false,
   // 3D Orange Ball journey across sections after the map:
   ballVisibility: 0, // 0..1 fade in as #how enters viewport

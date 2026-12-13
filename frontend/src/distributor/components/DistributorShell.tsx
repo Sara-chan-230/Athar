@@ -8,6 +8,7 @@ import {
   ClipboardCheck,
   Gauge,
   History,
+  LogOut,
   MapPin,
   Menu,
   Search,
@@ -17,6 +18,7 @@ import {
 } from "lucide-react";
 import AtharLogo from "../../components/ui/AtharLogo";
 import { useDistributor } from "../DistributorStore";
+import { clearAuthUser } from "../../services/authService";
 
 const NAV = [
   { section: "Overview", items: [{ label: "Dashboard", path: "/distributor", icon: Gauge, exact: true }] },
@@ -58,6 +60,10 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
   const [menuOpen, setMenuOpen] = useState(false);
   const headerRef = useRef<HTMLElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+  const signOut = () => {
+    clearAuthUser();
+    navigate("/internal/login", { replace: true });
+  };
 
   const info = TITLES[location.pathname] ?? TITLES["/distributor"];
   const unread = notifications.filter((item) => !item.read).length;
@@ -226,6 +232,7 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
                 </div>
                 <button type="button" className="ath-profile-action" role="menuitem" onClick={() => navigate("/distributor/profile")}><UserRound size={14} /> My Profile</button>
                 <button type="button" className="ath-profile-action" role="menuitem" onClick={() => navigate("/distributor/settings")}><Settings size={14} /> Settings</button>
+                <button type="button" className="ath-profile-action danger" role="menuitem" onClick={signOut}><LogOut size={14} /> Sign out</button>
               </div>
             )}
           </div>

@@ -2,9 +2,11 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useReducer,
   useRef,
+  useState,
   type ReactNode,
 } from "react";
 import type {
@@ -44,6 +46,7 @@ import {
 import { mockActivity } from "../data/mockInsights";
 import { mockNotifications } from "../data/mockNotifications";
 import { actionCopy, evaluateDelete, validateTransition } from "../services/campaignIntegrity";
+import { getDemoDonations, subscribeToDemoDonations } from "../../services/demoDonationStore";
 
 /**
  * LOCAL PROTOTYPE STORE — React state only.
@@ -453,8 +456,14 @@ const AdminContext = createContext<StoreValue | null>(null);
 
 export function AdminProvider({ children }: { children: ReactNode }) {
   const [state, dispatch] = useReducer(reducer, initialState);
+  const [demoDonations, setDemoDonations] = useState(() => getDemoDonations());
   const stateRef = useRef(state);
   stateRef.current = state;
+
+  useEffect(() => {
+    const refresh = () => setDemoDonations(getDemoDonations());
+    return subscribeToDemoDonations(refresh);
+  }, []);
 
   const toast = useCallback((tone: Toast["tone"], title: string, message?: string) => {
     const id = uid("toast");
@@ -933,8 +942,8 @@ export function AdminProvider({ children }: { children: ReactNode }) {
       dispatch({ type: "user/create", user });
       toast(
         "success",
-        `${input.role === "distributor" ? "Distributor" : "Administrator"} account created`,
-        `${user.name} (${user.email})`,
+        `${input.role === "distributor" ? "Distributor" : "Administrator"} profile added to preview`,
+        `${user.name} (${user.email}) · credentials are not stored in this local prototype.`,
       );
     },
     [toast],
@@ -1081,7 +1090,11 @@ export function AdminProvider({ children }: { children: ReactNode }) {
     ],
   );
 
-  const value = useMemo<StoreValue>(() => ({ state, actions }), [state, actions]);
+  const viewState = useMemo(
+    () => ({ ...state, donations: [...demoDonations, ...state.donations] }),
+    [state, demoDonations],
+  );
+  const value = useMemo<StoreValue>(() => ({ state: viewState, actions }), [viewState, actions]);
 
   return <AdminContext.Provider value={value}>{children}</AdminContext.Provider>;
 }

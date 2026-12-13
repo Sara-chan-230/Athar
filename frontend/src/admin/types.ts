@@ -70,8 +70,8 @@ export interface AdminCampaign {
   events: CampaignEvent[];
 }
 
-export type DonationMethod = "card" | "bank" | "cash" | "wallet";
-export type DonationStatus = "completed" | "pending" | "refunded" | "failed";
+export type DonationMethod = "card" | "bank" | "cash" | "wallet" | "demo";
+export type DonationStatus = "completed" | "pending" | "refunded" | "failed" | "demo";
 
 export interface DonationRecord {
   id: string;
@@ -82,7 +82,11 @@ export interface DonationRecord {
   campaignTitle: string;
   donorName: string;
   donorEmail: string;
+  donorAccountEmail?: string;
+  donorPhone?: string;
   donorCity?: string;
+  isAnonymous?: boolean;
+  message?: string;
   amount: number;
   currency: "MAD";
   method: DonationMethod;

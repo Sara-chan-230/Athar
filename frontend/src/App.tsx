@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Route, Routes } from "react-router-dom";
 import PageTransition from "./components/ui/PageTransition";
 import Home from "./pages/Home";
 import AboutPage from "./pages/AboutPage";
@@ -7,12 +7,15 @@ import ContactPage from "./pages/ContactPage";
 import PrivacyPage from "./pages/PrivacyPage";
 import TermsPage from "./pages/TermsPage";
 import AuthPage from "./pages/AuthPage";
+import InternalLoginPage from "./pages/InternalLoginPage";
+import NotFoundPage from "./pages/NotFoundPage";
 import CampaignsPage from "./pages/CampaignsPage";
 import CommunityPage from "./pages/CommunityPage";
 import AdminEntry from "./admin/AdminEntry";
 import DistributorEntry from "./distributor/DistributorEntry";
 import HelperEntry from "./helper/HelperEntry";
 import BeneficiaryEntry from "./beneficiary/BeneficiaryEntry";
+import DonationPage from "./pages/DonationPage";
 
 export default function App() {
   return (
@@ -27,13 +30,15 @@ export default function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<AuthPage initialMode="login" />} />
           <Route path="/register" element={<AuthPage initialMode="register" />} />
+          <Route path="/internal/login" element={<InternalLoginPage />} />
           <Route path="/campaigns" element={<CampaignsPage />} />
+          <Route path="/donate/:campaignId" element={<DonationPage />} />
           <Route path="/community" element={<CommunityPage />} />
           <Route path="/admin/*" element={<AdminEntry />} />
           <Route path="/distributor/*" element={<DistributorEntry />} />
           <Route path="/helper/*" element={<HelperEntry />} />
           <Route path="/beneficiary/*" element={<BeneficiaryEntry />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFoundPage />} />
         </Routes>
       )}
     </PageTransition>

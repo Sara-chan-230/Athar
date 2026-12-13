@@ -2,6 +2,7 @@ import categoriesData from "../data/atlas/categories.json";
 import campaignsData from "../data/atlas/campaigns.json";
 import sessionsData from "../data/atlas/sessions.json";
 import participationsData from "../data/atlas/participations.json";
+import { getDemoDonations } from "./demoDonationStore";
 
 export interface AtlasCategory {
   id: number;
@@ -44,6 +45,7 @@ export interface AtlasCampaign {
   category: AtlasCategory;
   type: AtlasCampaignType;
   title: string;
+  organizer_name?: string;
   slug: string;
   summary: string;
   description: string;
@@ -59,6 +61,8 @@ export interface AtlasCampaign {
   // Donation-only fields
   goal_amount?: number;
   collected_amount?: number;
+  demo_collected_amount?: number;
+  demo_donation_count?: number;
   currency?: string;
   progress_pct?: number;
   // Volunteering-only fields
@@ -86,6 +90,7 @@ export function getAtlasCategories(): AtlasCategory[] {
 export function getAtlasCampaigns(): AtlasCampaign[] {
   const categories = getAtlasCategories();
   const participations = participationsData as AtlasParticipation[];
+  const demoDonations = getDemoDonations();
   const sessions = (sessionsData as Omit<AtlasSession, "participations_count">[]).map(
     (s) => ({
       ...s,
@@ -117,6 +122,7 @@ export function getAtlasCampaigns(): AtlasCampaign[] {
         category,
         type,
         title: String(raw.title),
+        organizer_name: String(raw.organizer_name ?? "Athar Community Team"),
         slug,
         summary: String(raw.summary),
         description: String(raw.description),
@@ -134,9 +140,18 @@ export function getAtlasCampaigns(): AtlasCampaign[] {
 
       if (type === "donation") {
         const goal = Number(raw.goal_amount ?? 0);
-        const collected = Number(raw.collected_amount ?? 0);
+        const campaignDemoDonations = demoDonations.filter(
+          (donation) => donation.campaignId === String(id),
+        );
+        const demoCollected = campaignDemoDonations.reduce(
+          (sum, donation) => sum + donation.amount,
+          0,
+        );
+        const collected = Number(raw.collected_amount ?? 0) + demoCollected;
         base.goal_amount = goal;
         base.collected_amount = collected;
+        base.demo_collected_amount = demoCollected;
+        base.demo_donation_count = campaignDemoDonations.length;
         base.currency = String(raw.currency ?? "MAD");
         base.progress_pct =
           goal > 0 ? Math.min(100, Math.round((collected / goal) * 100)) : 0;
@@ -157,6 +172,14 @@ export function getAtlasStats(campaigns: AtlasCampaign[]) {
     (sum, c) => sum + (c.type === "donation" ? c.collected_amount ?? 0 : 0),
     0,
   );
+  const demoCollectedMad = campaigns.reduce(
+    (sum, c) => sum + (c.type === "donation" ? c.demo_collected_amount ?? 0 : 0),
+    0,
+  );
+  const demoDonationCount = campaigns.reduce(
+    (sum, c) => sum + (c.type === "donation" ? c.demo_donation_count ?? 0 : 0),
+    0,
+  );
   const volunteerSessionsCount = campaigns.reduce(
     (sum, c) => sum + (c.type === "volunteering" ? c.sessions.length : 0),
     0,
@@ -166,6 +189,8 @@ export function getAtlasStats(campaigns: AtlasCampaign[]) {
   return {
     activeCount,
     totalCollectedMad,
+    demoCollectedMad,
+    demoDonationCount,
     volunteerSessionsCount,
     citiesCount,
   };

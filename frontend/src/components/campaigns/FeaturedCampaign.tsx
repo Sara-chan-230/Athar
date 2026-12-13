@@ -71,6 +71,11 @@ export default function FeaturedCampaign({
                 <p className="mt-2 text-xs text-[#5d5780]">
                   Goal: {(campaign.goal_amount ?? 0).toLocaleString()} {campaign.currency}
                 </p>
+                {(campaign.demo_donation_count ?? 0) > 0 && (
+                  <p className="mt-1 text-[10px] leading-relaxed text-[#746e87]">
+                    Includes local demo submissions · no money transferred
+                  </p>
+                )}
               </div>
             ) : (
               <div className="mt-6 rounded-2xl border border-[#5B4BDB]/20 bg-white p-5 text-xs text-[#5d5780]">

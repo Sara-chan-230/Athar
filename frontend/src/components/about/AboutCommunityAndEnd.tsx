@@ -21,6 +21,9 @@ export default function AboutCommunityAndEnd() {
       suffix: " MAD",
       label: "Total committed",
       note: "Direct community contributions recorded in local currency.",
+      demoNote: stats.demoCollectedMad > 0
+        ? `Includes ${stats.demoCollectedMad.toLocaleString()} MAD in local academic demo submissions. No real money was transferred.`
+        : undefined,
     },
     {
       value: String(stats.volunteerSessionsCount),
@@ -79,6 +82,9 @@ export default function AboutCommunityAndEnd() {
                   {metric.label}
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-[#5d5780]">{metric.note}</p>
+                {metric.demoNote && (
+                  <p className="mt-1.5 text-[10px] leading-relaxed text-white/65">{metric.demoNote}</p>
+                )}
               </div>
             ))}
           </div>

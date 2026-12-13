@@ -15,8 +15,11 @@ import "./styles/distributor.css";
 
 export default function DistributorEntry() {
   const authUser = getAuthUser();
-  if (authUser && authUser.role !== "distributor") {
-    return <Navigate to="/" replace />;
+  if (!authUser) {
+    return <Navigate to="/internal/login" replace state={{ accessIssue: "Sign in with an authorized Athar staff account to continue." }} />;
+  }
+  if (authUser.role !== "distributor") {
+    return <Navigate to="/internal/login" replace state={{ accessIssue: "This account can't access the distributor workspace." }} />;
   }
 
   return (

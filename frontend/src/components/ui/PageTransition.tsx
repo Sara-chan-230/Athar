@@ -14,10 +14,13 @@ const ROUTE_LABELS: Record<string, string> = {
   "/privacy": "Privacy Policy",
   "/terms": "Terms of Use",
   "/login": "Sign In",
+  "/internal/login": "Internal Access",
   "/register": "Create Account",
   "/profile": "My Profile",
   "/admin": "Control Center",
+  "/admin/donations": "Donation Records",
   "/helper": "Helper Dashboard",
+  "/helper/donations": "My Donations",
   "/beneficiary": "Beneficiary Dashboard",
 };
 
@@ -59,7 +62,7 @@ export default function PageTransition({
     const sameDashboard = ["/admin", "/distributor", "/helper", "/beneficiary"].some(
       (prefix) => prevPath.startsWith(prefix) && location.pathname.startsWith(prefix),
     );
-    if (sameDashboard) {
+    if (sameDashboard || location.pathname === "/internal/login") {
       setDisplayLocation(location);
       window.scrollTo(0, 0);
       return;
@@ -153,7 +156,9 @@ export default function PageTransition({
     };
   }, []);
 
-  const targetTitle = ROUTE_LABELS[location.pathname] ?? "Athar";
+  const targetTitle = location.pathname.startsWith("/donate/")
+    ? "Demo Donation"
+    : ROUTE_LABELS[location.pathname] ?? "A Little Detour";
   const isDashboardPath = ["/admin", "/distributor", "/helper", "/beneficiary"]
     .some((prefix) => displayLocation.pathname.startsWith(prefix));
   const contentKey = isDashboardPath ? displayLocation.pathname : displayLocation.key;

@@ -1,4 +1,4 @@
-export type UserRole = "helper" | "beneficiary" | "distributor";
+export type UserRole = "admin" | "helper" | "beneficiary" | "distributor";
 export type HelperType = "individual" | "organization";
 
 export interface LoginPayload {
@@ -39,6 +39,8 @@ export interface AuthUser {
   email: string;
   role: UserRole;
   city: string;
+  phone?: string;
+  status?: "active" | "suspended";
 }
 
 export const PREVIEW_BENEFICIARY_EMAIL = "beneficiary.preview@athar.test";
@@ -52,6 +54,45 @@ export interface AuthResult {
 const API_BASE_URL =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ?? "";
 
+interface AuthApiResponse {
+  message?: string;
+  status?: string;
+  user?: unknown;
+}
+
+function isUserRole(role: unknown): role is UserRole {
+  return role === "admin" || role === "helper" || role === "beneficiary" || role === "distributor";
+}
+
+function parseAuthUser(value: unknown): AuthUser | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const user = value as Record<string, unknown>;
+  const fullName = user.full_name ?? user.name;
+  const rawRole = user.role;
+  const role = rawRole === "administrator" ? "admin" : rawRole;
+  if (
+    typeof fullName !== "string" ||
+    typeof user.email !== "string" ||
+    !isUserRole(role)
+  ) {
+    return undefined;
+  }
+
+  return {
+    full_name: fullName,
+    email: user.email,
+    role,
+    city: typeof user.city === "string" ? user.city : "",
+    phone: typeof user.phone === "string" ? user.phone : undefined,
+    status:
+      user.status === "suspended" || user.status === "disabled" || user.status === "inactive"
+        ? "suspended"
+        : user.status === "active"
+          ? "active"
+          : undefined,
+  };
+}
+
 export async function loginUser(payload: LoginPayload): Promise<AuthResult> {
   if (API_BASE_URL) {
     const res = await fetch(`${API_BASE_URL}/api/login`, {
@@ -60,11 +101,18 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResult> {
       credentials: "include",
       body: JSON.stringify(payload),
     });
-    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    const data = (await res.json().catch(() => ({}))) as AuthApiResponse;
     if (!res.ok) {
+      if (data.status === "suspended" || data.status === "disabled") {
+        throw new Error("This account can't access Athar right now. Contact your system administrator.");
+      }
       throw new Error(data.message || "Invalid email or password.");
     }
-    return { ok: true, message: data.message || "Signed in successfully." };
+    return {
+      ok: true,
+      message: data.message || "Signed in successfully.",
+      user: parseAuthUser(data.user),
+    };
   }
 
   await new Promise((r) => setTimeout(r, 550));
@@ -78,6 +126,68 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResult> {
       city: "Marrakech",
     },
   };
+}
+
+const INTERNAL_PREVIEW_PASSWORD = "preview";
+const INTERNAL_PREVIEW_ACCOUNTS: Record<string, AuthUser> = {
+  "admin.preview@athar.test": {
+    full_name: "Younes Belkacem",
+    email: "admin.preview@athar.test",
+    role: "admin",
+    city: "Rabat",
+    status: "active",
+  },
+  "distributor.preview@athar.test": {
+    full_name: "Karim Zahraoui",
+    email: "distributor.preview@athar.test",
+    role: "distributor",
+    city: "Marrakech",
+    status: "active",
+  },
+  "suspended.preview@athar.test": {
+    full_name: "Suspended Preview",
+    email: "suspended.preview@athar.test",
+    role: "admin",
+    city: "Rabat",
+    status: "suspended",
+  },
+};
+
+export function isInternalAuthPreview(): boolean {
+  return !API_BASE_URL;
+}
+
+export async function loginInternalUser(payload: LoginPayload): Promise<AuthResult> {
+  if (API_BASE_URL) {
+    const result = await loginUser(payload);
+    const user = result.user;
+    if (!user || (user.role !== "admin" && user.role !== "distributor")) {
+      throw new Error("We couldn't verify this account for internal access. Check your credentials or contact support.");
+    }
+    if (user.status === "suspended") {
+      throw new Error("This account can't access Athar right now. Contact your system administrator.");
+    }
+    return result;
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 550));
+  const user = INTERNAL_PREVIEW_ACCOUNTS[payload.email.trim().toLowerCase()];
+  if (!user || payload.password !== INTERNAL_PREVIEW_PASSWORD) {
+    throw new Error("We couldn't verify your credentials. Check your email and password.");
+  }
+  if (user.status === "suspended") {
+    throw new Error("This account can't access Athar right now. Contact your system administrator.");
+  }
+  return { ok: true, message: "Signed in to Athar internal operations.", user };
+}
+
+export async function requestInternalPasswordReset(email: string): Promise<string> {
+  if (API_BASE_URL) {
+    throw new Error("Password recovery isn't configured here yet. Contact your system administrator.");
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 450));
+  return `If an eligible internal account is registered for ${email}, recovery instructions would be sent. This local preview does not send email.`;
 }
 
 export async function registerUser(payload: RegisterPayload): Promise<AuthResult> {
@@ -129,6 +239,7 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       email: payload.email,
       role: payload.role,
       city: payload.city,
+      phone: payload.phone,
     },
   };
 }
@@ -140,14 +251,7 @@ export function getAuthUser(): AuthUser | null {
   try {
     const raw = sessionStorage.getItem(SESSION_KEY) ?? localStorage.getItem(SESSION_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<AuthUser>;
-    if (!parsed.email || !parsed.full_name || !parsed.role) return null;
-    return {
-      full_name: parsed.full_name,
-      email: parsed.email,
-      role: parsed.role,
-      city: parsed.city ?? "",
-    };
+    return parseAuthUser(JSON.parse(raw)) ?? null;
   } catch {
     return null;
   }
@@ -158,5 +262,11 @@ export function persistAuthUser(user: AuthUser, remember: boolean): void {
   sessionStorage.setItem(SESSION_KEY, raw);
   if (remember) localStorage.setItem(SESSION_KEY, raw);
   else localStorage.removeItem(SESSION_KEY);
+  window.dispatchEvent(new Event("athar-auth-change"));
+}
+
+export function clearAuthUser(): void {
+  sessionStorage.removeItem(SESSION_KEY);
+  localStorage.removeItem(SESSION_KEY);
   window.dispatchEvent(new Event("athar-auth-change"));
 }

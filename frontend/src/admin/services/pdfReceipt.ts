@@ -222,3 +222,92 @@ export function downloadDonationReceiptPdf(
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
+
+export function buildDemoDonationConfirmationPdfBlob(donation: DonationRecord): Blob {
+  const formattedDate = new Date(donation.date).toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const visibleDonor = donation.isAnonymous ? "Anonymous" : donation.donorName;
+  const campaignTitle = donation.campaignTitle.length > 58
+    ? `${donation.campaignTitle.slice(0, 55)}...`
+    : donation.campaignTitle;
+  const commands: string[] = [
+    pdfRect(0, 710, 595, 132, [0.071, 0.063, 0.169]),
+    pdfRect(0, 706, 595, 4, [0.357, 0.294, 0.859]),
+    pdfCircleStroke(66, 776, 17, 2.2),
+    pdfCircleStroke(66, 776, 11.5, 2),
+    pdfCircleStroke(66, 776, 6.2, 1.8),
+    pdfCircleFill(66, 776, 2.3),
+    pdfText("F2", 18, 98, 782, "ATHAR", [1, 1, 1]),
+    pdfText("F1", 9.5, 98, 766, "HUMAN IMPACT PLATFORM  |  MOROCCO", [0.76, 0.74, 0.92]),
+    pdfText("F2", 13, 332, 784, "DEMO DONATION", [1, 1, 1]),
+    pdfText("F2", 13, 332, 767, "CONFIRMATION", [1, 1, 1]),
+    pdfText("F1", 9.5, 332, 748, donation.reference, [1, 0.62, 0.52]),
+    pdfRect(48, 584, 499, 92, [0.96, 0.955, 0.985], [0.88, 0.87, 0.94]),
+    pdfText("F1", 9.5, 68, 650, "DEMO DONATION AMOUNT", [0.357, 0.294, 0.859]),
+    pdfText("F2", 28, 68, 614, `${donation.amount.toLocaleString("en-US")} MAD`),
+    pdfText("F2", 10, 372, 647, "Donation Submitted - Demo Mode", [0.357, 0.294, 0.859]),
+    pdfText("F1", 9, 372, 625, "No payment processed", [0.42, 0.4, 0.56]),
+  ];
+
+  const rows: Array<[string, string]> = [
+    ["Donor", visibleDonor],
+    ["Campaign", campaignTitle],
+    ["Donation reference", donation.reference],
+    ["Submission date", formattedDate],
+    ["Status", "Demo Donation - No Payment Processed"],
+  ];
+  rows.forEach(([label, value], index) => {
+    const y = 536 - index * 42;
+    commands.push(
+      pdfRect(48, y - 10, 499, 34, index % 2 === 0 ? [0.985, 0.985, 0.995] : [1, 1, 1]),
+      pdfText("F1", 10, 62, y + 2, label, [0.42, 0.4, 0.56]),
+      pdfText("F2", 10.5, 210, y + 2, value),
+    );
+  });
+
+  commands.push(
+    pdfRect(48, 100, 499, 136, [1, 0.97, 0.955], [1, 0.42, 0.29]),
+    pdfText("F2", 11.5, 68, 210, "ACADEMIC DEMONSTRATION ONLY", [0.76, 0.26, 0.12]),
+    pdfText("F1", 10, 68, 188, "This confirmation records a local demo submission only.", [0.18, 0.14, 0.22]),
+    pdfText("F1", 10, 68, 170, "No real payment was collected, processed, or transferred.", [0.18, 0.14, 0.22]),
+    pdfText("F1", 9, 68, 130, "Not an official tax receipt or proof of a financial transaction.", [0.42, 0.4, 0.56]),
+  );
+
+  const streamContent = commands.join("\n");
+  const objects: string[] = [
+    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
+    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
+    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>\nendobj\n",
+    `4 0 obj\n<< /Length ${streamContent.length} >>\nstream\n${streamContent}\nendstream\nendobj\n`,
+    "5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
+    "6 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>\nendobj\n",
+  ];
+  let pdf = "%PDF-1.4\n";
+  const offsets: number[] = [];
+  for (const object of objects) {
+    offsets.push(pdf.length);
+    pdf += object;
+  }
+  const xrefStart = pdf.length;
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const offset of offsets) pdf += `${String(offset).padStart(10, "0")} 00000 n \n`;
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`;
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+export function downloadDemoDonationConfirmationPdf(donation: DonationRecord): void {
+  const blob = buildDemoDonationConfirmationPdfBlob(donation);
+  const url = URL.createObjectURL(blob);
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = `ATHAR-DEMO-${donation.reference}.pdf`;
+  document.body.appendChild(anchor);
+  anchor.click();
+  anchor.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+}

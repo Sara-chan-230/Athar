@@ -29,6 +29,7 @@ function DonationChart({ donations }: { donations: ReturnType<typeof useHelper>[
     });
   }, [donations]);
   const max = Math.max(1, ...months.map((month) => month.value));
+  const completedDonations = donations.filter((item) => item.status === "completed");
   const points = months.map((month, index) => ({
     x: months.length === 1 ? 50 : 36 + index * 184,
     y: 170 - (month.value / max) * 125,
@@ -49,7 +50,7 @@ function DonationChart({ donations }: { donations: ReturnType<typeof useHelper>[
   if (!donations.length) return <EmptyState icon={<CircleDollarSign size={22} />} title="No donation activity yet" description="Your contributions will appear here once they are recorded on your account." action={<Link className="ath-btn ath-btn-primary ath-btn-sm" to="/campaigns">Explore campaigns <ArrowRight size={14} /></Link>} />;
 
   return <div className="helper-chart-wrap">
-    <div className="helper-chart-total"><strong>{formatMoney(donations.filter((item) => item.status === "completed").reduce((sum, item) => sum + item.amount, 0))}</strong><span>completed contributions</span></div>
+    <div className="helper-chart-total"><strong>{completedDonations.length ? formatMoney(completedDonations.reduce((sum, item) => sum + item.amount, 0)) : "—"}</strong><span>completed contributions · {donations.filter((item) => item.status === "demo").length} demo records excluded</span></div>
     <svg ref={chartRef} className="helper-donation-chart" viewBox="0 0 1100 230" role="img" aria-label="Monthly completed donation amounts for the last six months">
       <defs><linearGradient id="helper-chart-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stopColor="#5b4bdb" stopOpacity=".17" /><stop offset="100%" stopColor="#5b4bdb" stopOpacity="0" /></linearGradient></defs>
       {[30, 75, 120, 165].map((y) => <line key={y} x1="36" x2="1090" y1={y} y2={y} stroke="#eceaf2" strokeDasharray="3 7" />)}
@@ -134,6 +135,7 @@ function VolunteerProfileOverviewCard({
 export default function HelperDashboardPage() {
   const { profile, volunteerProgress, donations, participations, campaigns } = useHelper();
   const completedDonations = donations.filter((item) => item.status === "completed");
+  const demoDonationCount = donations.filter((item) => item.status === "demo").length;
   const totalDonations = completedDonations.reduce((sum, item) => sum + item.amount, 0);
   const campaignsSupported = new Set(completedDonations.map((item) => item.campaignId)).size;
   const completedActivities = participations.filter((item) => item.status === "Attended").length;
@@ -166,8 +168,8 @@ export default function HelperDashboardPage() {
     <VolunteerProfileOverviewCard profile={profile} progress={volunteerProgress} />
 
     <div className="helper-kpis">
-      <article data-enter className="ath-kpi"><div className="helper-kpi-top"><span className="ath-kpi-label">Total donations</span><span className="helper-kpi-icon"><CircleDollarSign size={17} /></span></div><div className="ath-kpi-value">{donations.length ? <Counter value={totalDonations} /> : "—"}<span className="ath-kpi-unit">{donations.length ? "MAD" : ""}</span></div><p className="ath-kpi-context">{completedDonations.length} completed {completedDonations.length === 1 ? "contribution" : "contributions"}</p></article>
-      <article data-enter className="ath-kpi tone-coral"><div className="helper-kpi-top"><span className="ath-kpi-label">Campaigns supported</span><span className="helper-kpi-icon coral"><HeartHandshake size={17} /></span></div><div className="ath-kpi-value">{donations.length ? <Counter value={campaignsSupported} /> : "—"}</div><p className="ath-kpi-context">Distinct campaigns with a completed donation</p></article>
+      <article data-enter className="ath-kpi"><div className="helper-kpi-top"><span className="ath-kpi-label">Completed donation value</span><span className="helper-kpi-icon"><CircleDollarSign size={17} /></span></div><div className="ath-kpi-value">{completedDonations.length ? <Counter value={totalDonations} /> : "—"}<span className="ath-kpi-unit">{completedDonations.length ? "MAD" : ""}</span></div><p className="ath-kpi-context">{completedDonations.length} completed · {demoDonationCount} demo records (no payment)</p></article>
+      <article data-enter className="ath-kpi tone-coral"><div className="helper-kpi-top"><span className="ath-kpi-label">Campaigns supported</span><span className="helper-kpi-icon coral"><HeartHandshake size={17} /></span></div><div className="ath-kpi-value">{completedDonations.length ? <Counter value={campaignsSupported} /> : "—"}</div><p className="ath-kpi-context">Distinct campaigns with a completed contribution</p></article>
       <article data-enter className="ath-kpi"><div className="helper-kpi-top"><span className="ath-kpi-label">Volunteer hours</span><span className="helper-kpi-icon"><Clock3 size={17} /></span></div><div className="ath-kpi-value">—</div><p className="ath-kpi-context">Hours are not available in the account records</p></article>
       <article data-enter className="ath-kpi"><div className="helper-kpi-top"><span className="ath-kpi-label">Completed activities</span><span className="helper-kpi-icon"><CheckCircle2 size={17} /></span></div><div className="ath-kpi-value"><Counter value={completedActivities} /></div><p className="ath-kpi-context">Volunteering sessions marked attended</p></article>
     </div>
@@ -200,7 +202,7 @@ export default function HelperDashboardPage() {
     </div>
     <section data-enter className="ath-card ath-card-pad">
         <div className="helper-panel-heading"><div><p className="ath-eyebrow">FIND A WAY TO HELP</p><h2>Recommended campaigns</h2></div><Link to="/campaigns" className="helper-text-link">Browse all <ArrowRight size={13} /></Link></div>
-        {recommended.length ? <div className="helper-recommended-list">{recommended.map((campaign) => <article className="helper-recommendation" key={campaign.id}><img src={campaign.cover_image} alt="" loading="lazy" /><div className="helper-recommendation-copy"><div className="helper-recommendation-meta"><span>{campaign.category.name}</span><span>{campaign.type === "donation" ? "Donation" : "Volunteering"}</span></div><h3>{campaign.title}</h3><div className="helper-campaign-place"><MapPin size={12} />{campaign.city}</div>{campaign.type === "donation" && <><ProgressBar value={campaign.progress_pct ?? 0} height={5} /><small className="helper-progress-caption">{campaign.progress_pct ?? 0}% of the campaign goal</small></>}</div><Link className="helper-icon-link" to={`/campaigns?id=${campaign.id}`} aria-label={`View ${campaign.title}`}><ArrowDownRight size={16} /></Link></article>)}</div> : <EmptyState icon={<UsersRound size={22} />} title="No recommendations available" description="Active campaigns will appear here when they are available." /> }
+        {recommended.length ? <div className="helper-recommended-list">{recommended.map((campaign) => <article className="helper-recommendation" key={campaign.id}><img src={campaign.cover_image} alt="" loading="lazy" /><div className="helper-recommendation-copy"><div className="helper-recommendation-meta"><span>{campaign.category.name}</span><span>{campaign.type === "donation" ? "Donation" : "Volunteering"}</span></div><h3>{campaign.title}</h3><div className="helper-campaign-place"><MapPin size={12} />{campaign.city}</div>{campaign.type === "donation" && <><ProgressBar value={campaign.progress_pct ?? 0} height={5} /><small className="helper-progress-caption">{campaign.progress_pct ?? 0}% of the campaign goal{(campaign.demo_donation_count ?? 0) > 0 ? " · includes local demo records (no payment)" : ""}</small></>}</div><Link className="helper-icon-link" to={`/campaigns?id=${campaign.id}`} aria-label={`View ${campaign.title}`}><ArrowDownRight size={16} /></Link></article>)}</div> : <EmptyState icon={<UsersRound size={22} />} title="No recommendations available" description="Active campaigns will appear here when they are available." /> }
     </section>
     <div className="helper-impact-note"><Sparkles size={15} /><span>Every action leaves an impact. Thank you for being part of Athar.</span><Link to="/helper/activities">View your activity history <ArrowRight size={13} /></Link></div>
   </div>;

@@ -10,6 +10,7 @@ export interface Campaign {
   description: string;
   progressPct: number;
   raisedAmount: number;
+  demoDonationCount?: number;
   goalAmount: number;
   schedule?: string;
   volunteersJoined: number;

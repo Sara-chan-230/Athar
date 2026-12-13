@@ -20,6 +20,9 @@ export default function CampaignOverview({ campaigns }: CampaignOverviewProps) {
       value: stats.totalCollectedMad,
       suffix: " MAD",
       note: "Direct community contributions recorded in local currency.",
+      demoNote: stats.demoCollectedMad > 0
+        ? `Includes ${stats.demoCollectedMad.toLocaleString()} MAD in local academic demo submissions. No real money was transferred.`
+        : undefined,
     },
     {
       label: "Volunteer opportunities",
@@ -72,6 +75,9 @@ export default function CampaignOverview({ campaigns }: CampaignOverviewProps) {
                 {item.label}
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-[#5d5780]">{item.note}</p>
+              {item.demoNote && (
+                <p className="mt-1.5 text-[10px] leading-relaxed text-[#746e87]">{item.demoNote}</p>
+              )}
             </div>
           ))}
         </div>

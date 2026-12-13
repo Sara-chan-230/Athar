@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { CheckCircle2, Eye, EyeOff, Upload } from "lucide-react";
 import {
@@ -30,6 +30,14 @@ export default function RegisterForm({
   reducedMotion,
 }: RegisterFormProps) {
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = location.state && typeof location.state === "object" && "from" in location.state
+    ? (location.state as { from?: unknown }).from
+    : null;
+  const donationReturn = typeof from === "string" &&
+    /^\/donate\/[a-zA-Z0-9-]+(?:\?.*)?$/.test(from)
+      ? from
+      : null;
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -141,10 +149,11 @@ export default function RegisterForm({
         email,
         role: selectedRole,
         city,
+        phone,
       };
       persistAuthUser(createdUser, false);
       if (createdUser.role === "helper") {
-        navigate("/helper", { replace: true });
+        navigate(donationReturn ?? "/helper", { replace: true });
         return;
       } else if (createdUser.role === "beneficiary") {
         navigate("/beneficiary", { replace: true });

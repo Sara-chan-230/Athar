@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Download,
   Eye,
+  EyeOff,
   Lock,
   Plus,
   Search,
@@ -44,6 +45,26 @@ export default function UsersAdminPage() {
   const [staffPhone, setStaffPhone] = useState("+212 661-");
   const [staffCity, setStaffCity] = useState("Rabat");
   const [staffRole, setStaffRole] = useState<"distributor" | "admin">("distributor");
+  const [staffPassword, setStaffPassword] = useState("");
+  const [staffPasswordConfirm, setStaffPasswordConfirm] = useState("");
+  const [showStaffPassword, setShowStaffPassword] = useState(false);
+  const [staffPasswordError, setStaffPasswordError] = useState<string | null>(null);
+
+  const passwordRequirements = [
+    { label: "At least 12 characters", met: staffPassword.length >= 12 },
+    { label: "Uppercase and lowercase letters", met: /[a-z]/.test(staffPassword) && /[A-Z]/.test(staffPassword) },
+    { label: "At least one number", met: /\d/.test(staffPassword) },
+    { label: "At least one symbol", met: /[^A-Za-z0-9]/.test(staffPassword) },
+  ];
+  const staffPasswordIsStrong = passwordRequirements.every((requirement) => requirement.met);
+
+  const closeCreateStaff = () => {
+    setCreateOpen(false);
+    setStaffPassword("");
+    setStaffPasswordConfirm("");
+    setShowStaffPassword(false);
+    setStaffPasswordError(null);
+  };
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -123,6 +144,14 @@ export default function UsersAdminPage() {
   const handleCreateStaff = (e: React.FormEvent) => {
     e.preventDefault();
     if (!staffName.trim() || !staffEmail.trim()) return;
+    if (!staffPasswordIsStrong) {
+      setStaffPasswordError("Choose a password that meets every strength requirement.");
+      return;
+    }
+    if (staffPassword !== staffPasswordConfirm) {
+      setStaffPasswordError("The password confirmation does not match.");
+      return;
+    }
     actions.createStaffUser({
       name: staffName,
       email: staffEmail,
@@ -133,6 +162,10 @@ export default function UsersAdminPage() {
     setCreateOpen(false);
     setStaffName("");
     setStaffEmail("");
+    setStaffPassword("");
+    setStaffPasswordConfirm("");
+    setShowStaffPassword(false);
+    setStaffPasswordError(null);
   };
 
   return (
@@ -540,12 +573,15 @@ export default function UsersAdminPage() {
       </Drawer>
 
       {/* Add Distributor / Admin Account Drawer */}
-      <Drawer open={createOpen} onClose={() => setCreateOpen(false)} labelledBy="add-staff-title">
+      <Drawer open={createOpen} onClose={closeCreateStaff} labelledBy="add-staff-title">
         <h2 id="add-staff-title" className="ath-serif" style={{ fontSize: 28, margin: "0 0 6px" }}>
           Create Staff Account
         </h2>
         <p style={{ fontSize: 13.5, color: "var(--ath-mute)", margin: "0 0 20px" }}>
           Administrators and Distributors are provisioned internally and never exposed on public sign-up.
+        </p>
+        <p style={{ fontSize: 12, lineHeight: 1.55, color: "var(--ath-mute)", margin: "0 0 18px", padding: "10px 12px", borderRadius: 10, background: "var(--ath-surface-2)", border: "1px solid var(--ath-line)" }}>
+          Set a strong initial password for the new staff member. This local preview saves staff details only and does not store or provision credentials.
         </p>
 
         <form onSubmit={handleCreateStaff} style={{ display: "grid", gap: 14 }}>
@@ -584,6 +620,81 @@ export default function UsersAdminPage() {
             />
           </div>
 
+          <div className="ath-field">
+            <label className="ath-label" htmlFor="staff-initial-password">Initial Password</label>
+            <div style={{ position: "relative" }}>
+              <input
+                id="staff-initial-password"
+                type={showStaffPassword ? "text" : "password"}
+                className="ath-input"
+                autoComplete="new-password"
+                required
+                maxLength={128}
+                value={staffPassword}
+                aria-describedby="staff-password-requirements"
+                aria-invalid={Boolean(staffPasswordError)}
+                onChange={(event) => {
+                  setStaffPassword(event.target.value);
+                  setStaffPasswordError(null);
+                }}
+                placeholder="Create a strong initial password"
+                style={{ paddingRight: 42 }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowStaffPassword((visible) => !visible)}
+                aria-label={showStaffPassword ? "Hide initial password" : "Show initial password"}
+                aria-pressed={showStaffPassword}
+                style={{ position: "absolute", top: "50%", right: 12, transform: "translateY(-50%)", border: 0, background: "transparent", color: "var(--ath-mute)", cursor: "pointer", display: "grid", placeItems: "center", padding: 4 }}
+              >
+                {showStaffPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+            <div id="staff-password-requirements" aria-live="polite">
+              <div style={{ display: "flex", justifyContent: "space-between", gap: 10, margin: "8px 0 6px", fontSize: 11, color: "var(--ath-mute)" }}>
+                <span>Password strength</span>
+                <strong style={{ color: staffPasswordIsStrong ? "var(--ath-success)" : "var(--ath-mute)" }}>
+                  {staffPasswordIsStrong ? "Strong" : "Needs improvement"}
+                </strong>
+              </div>
+              <div style={{ height: 4, overflow: "hidden", borderRadius: 99, background: "var(--ath-line)" }}>
+                <span style={{ display: "block", width: `${(passwordRequirements.filter((requirement) => requirement.met).length / passwordRequirements.length) * 100}%`, height: "100%", background: staffPasswordIsStrong ? "var(--ath-success)" : "var(--ath-majorelle)", transition: "width 160ms ease" }} />
+              </div>
+              <ul style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5px 12px", margin: "9px 0 0", padding: 0, listStyle: "none", fontSize: 10.5 }}>
+                {passwordRequirements.map((requirement) => (
+                  <li key={requirement.label} style={{ color: requirement.met ? "var(--ath-success)" : "var(--ath-mute)" }}>
+                    <span aria-hidden="true">{requirement.met ? "✓" : "·"}</span> {requirement.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          <div className="ath-field">
+            <label className="ath-label" htmlFor="staff-confirm-password">Confirm Password</label>
+            <input
+              id="staff-confirm-password"
+              type="password"
+              className="ath-input"
+              autoComplete="new-password"
+              required
+              maxLength={128}
+              value={staffPasswordConfirm}
+              aria-invalid={Boolean(staffPasswordError) || Boolean(staffPasswordConfirm && staffPassword !== staffPasswordConfirm)}
+              onChange={(event) => {
+                setStaffPasswordConfirm(event.target.value);
+                setStaffPasswordError(null);
+              }}
+              placeholder="Re-enter the initial password"
+            />
+          </div>
+
+          {staffPasswordError && (
+            <p role="alert" style={{ margin: "-4px 0 0", color: "var(--ath-danger)", fontSize: 12 }}>
+              {staffPasswordError}
+            </p>
+          )}
+
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
             <div className="ath-field">
               <label className="ath-label">Phone</label>
@@ -596,7 +707,7 @@ export default function UsersAdminPage() {
           </div>
 
           <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-            <button type="button" className="ath-btn ath-btn-quiet" onClick={() => setCreateOpen(false)}>
+            <button type="button" className="ath-btn ath-btn-quiet" onClick={closeCreateStaff}>
               Cancel
             </button>
             <button type="submit" className="ath-btn ath-btn-coral">
