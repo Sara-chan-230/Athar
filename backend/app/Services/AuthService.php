@@ -85,6 +85,7 @@ class AuthService
             'email' => $user->email,
             'phone' => $user->phone,
             'city' => $user->city?->name ?? '',
+            'avatar_path' => $user->avatar_path,
             'role' => $role ?? 'helper',
             'status' => $user->status,
         ];

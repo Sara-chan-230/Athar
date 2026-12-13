@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Users } from "lucide-react";
+import { useAuthUser } from "../../hooks/useAuthUser";
 
 interface CampaignClosingCTAProps {
   onExploreClick: () => void;
@@ -8,6 +9,8 @@ interface CampaignClosingCTAProps {
 export default function CampaignClosingCTA({
   onExploreClick,
 }: CampaignClosingCTAProps) {
+  const isBeneficiary = useAuthUser()?.role === "beneficiary";
+
   return (
     <section
       id="atlas-closing"
@@ -54,13 +57,22 @@ export default function CampaignClosingCTA({
             <span>Explore campaigns</span>
             <ArrowUpRight size={16} aria-hidden="true" />
           </button>
-          <Link
-            to="/register"
-            className="inline-flex items-center gap-2 rounded-full border border-[#5B4BDB]/30 bg-[#f7f7fc] px-8 py-4 text-sm font-semibold text-[#5B4BDB] transition hover:border-[#5B4BDB] hover:bg-[#5B4BDB] hover:text-white"
-          >
-            <Users size={16} aria-hidden="true" />
-            <span>Become a volunteer</span>
-          </Link>
+          {isBeneficiary ? (
+            <p
+              role="note"
+              className="rounded-full border border-[#5B4BDB]/20 bg-[#f7f7fc] px-6 py-4 text-sm font-medium text-[#5d5780]"
+            >
+              Beneficiary accounts cannot join volunteer campaigns.
+            </p>
+          ) : (
+            <Link
+              to="/register"
+              className="inline-flex items-center gap-2 rounded-full border border-[#5B4BDB]/30 bg-[#f7f7fc] px-8 py-4 text-sm font-semibold text-[#5B4BDB] transition hover:border-[#5B4BDB] hover:bg-[#5B4BDB] hover:text-white"
+            >
+              <Users size={16} aria-hidden="true" />
+              <span>Become a volunteer</span>
+            </Link>
+          )}
         </div>
       </div>
     </section>

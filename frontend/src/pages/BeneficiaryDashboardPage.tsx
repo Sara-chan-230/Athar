@@ -332,10 +332,9 @@ export default function BeneficiaryDashboardPage({
               <button
                 type="button"
                 onClick={() => {
-                  void clearAuthUser().then(() => {
-                    toast.info("Signed out", "Your beneficiary session has ended.");
-                    navigate("/");
-                  });
+                  void clearAuthUser();
+                  toast.info("Signed out", "Your beneficiary session has ended.");
+                  navigate("/");
                 }}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
               >

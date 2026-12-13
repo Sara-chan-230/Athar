@@ -230,7 +230,16 @@ export async function fetchLiveAtlasCampaigns(useFallback = true): Promise<Atlas
           (cat) =>
             cat.id === Number(c.category_id) ||
             cat.name.toLowerCase() === String(c.category).toLowerCase(),
-        ) ?? categories[0];
+        );
+      const categoryName = String(c.category || matchedCat?.name || "Community");
+      const category: AtlasCategory = {
+        id: Number(c.category_id ?? matchedCat?.id ?? 0),
+        name: categoryName,
+        slug:
+          matchedCat?.slug ??
+          categoryName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
+        icon: matchedCat?.icon ?? "sparkles",
+      };
       const city = c.city || "Tangier";
       const geo =
         CITY_BY_SLUG[c.slug ?? ""] ??
@@ -257,8 +266,8 @@ export async function fetchLiveAtlasCampaigns(useFallback = true): Promise<Atlas
       const out: AtlasCampaign = {
         id: Number(c.id),
         created_by: 1,
-        category_id: matchedCat.id,
-        category: matchedCat,
+        category_id: category.id,
+        category,
         type,
         title: c.title,
         organizer_name: c.organizer_name ?? "Athar Community Team",

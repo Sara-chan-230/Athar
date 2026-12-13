@@ -223,6 +223,29 @@ class HelperWorkspaceTest extends TestCase
             ->assertJsonPath('application.status', 'pending');
 
         $applicationId = $response->json('application.id');
+        $this->postJson('/api/volunteers', [
+            'campaignId' => $campaign->id,
+            'sessionId' => $session->id,
+        ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('sessionId');
+
+        $admin = User::where('email', 'admin.preview@athar.test')->firstOrFail();
+        $this->actingAs($admin)
+            ->patchJson("/api/admin/volunteer-applications/{$applicationId}/review", [
+                'status' => 'approved',
+            ])
+            ->assertOk();
+
+        $this->actingAs($helper)
+            ->postJson('/api/volunteers', [
+                'campaignId' => $campaign->id,
+                'sessionId' => $session->id,
+            ])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('sessionId');
+        $this->assertSame(1, VolunteerApplication::where('session_id', $session->id)->count());
+
         $this->getJson('/api/helper/participations')
             ->assertOk()
             ->assertJsonFragment(['id' => $applicationId]);
@@ -237,7 +260,7 @@ class HelperWorkspaceTest extends TestCase
         ]);
         $this->assertDatabaseHas('volunteer_application_status_histories', [
             'volunteer_application_id' => $applicationId,
-            'previous_status' => 'pending',
+            'previous_status' => 'approved',
             'new_status' => 'cancelled',
         ]);
     }

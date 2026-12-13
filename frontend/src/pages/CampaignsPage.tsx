@@ -12,10 +12,9 @@ import CampaignOverview from "../components/campaigns/CampaignOverview";
 import FeaturedCampaign from "../components/campaigns/FeaturedCampaign";
 import CustomCursor from "../components/ui/CustomCursor";
 import Header from "../components/ui/Header";
+import { PageLoader } from "../components/ui/LoadingSpinner";
 import {
   fetchLiveAtlasCampaigns,
-  getAtlasCampaigns,
-  getAtlasCategories,
   type AtlasCampaign,
   type AtlasCampaignType,
 } from "../services/atlasService";
@@ -26,20 +25,38 @@ export default function CampaignsPage() {
   const [searchParams] = useSearchParams();
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const [allCampaigns, setAllCampaigns] = useState<AtlasCampaign[]>(() => getAtlasCampaigns());
-  const categories = useMemo(() => getAtlasCategories(), []);
+  const [allCampaigns, setAllCampaigns] = useState<AtlasCampaign[]>([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
+  const [campaignsError, setCampaignsError] = useState<string | null>(null);
+  const [reloadToken, setReloadToken] = useState(0);
+  const categories = useMemo(
+    () => [...new Map(allCampaigns.map((campaign) => [campaign.category_id, campaign.category])).values()],
+    [allCampaigns],
+  );
 
   useEffect(() => {
     let active = true;
-    void fetchLiveAtlasCampaigns().then((live) => {
-      if (active && live.length > 0) {
-        setAllCampaigns(live);
-      }
-    });
+    setCampaignsLoading(true);
+    setCampaignsError(null);
+    void fetchLiveAtlasCampaigns(false)
+      .then((campaigns) => {
+        if (active) setAllCampaigns(campaigns);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setAllCampaigns([]);
+          setCampaignsError(
+            error instanceof Error ? error.message : "Campaigns could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setCampaignsLoading(false);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [reloadToken]);
 
   const initialTypeParam = searchParams.get("type");
   const [selectedType, setSelectedType] = useState<"all" | AtlasCampaignType>(
@@ -50,19 +67,25 @@ export default function CampaignsPage() {
   const [selectedCategoryId, setSelectedCategoryId] = useState<number | "all">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortBy, setSortBy] = useState<SortOption>("featured");
-  const [activeCampaign, setActiveCampaign] = useState<AtlasCampaign | null>(() => {
+  const [activeCampaign, setActiveCampaign] = useState<AtlasCampaign | null>(null);
+
+  useEffect(() => {
     const idParam = searchParams.get("id");
     if (idParam) {
-      return allCampaigns.find((c) => String(c.id) === idParam || c.slug === idParam) ?? null;
+      setActiveCampaign(
+        allCampaigns.find((campaign) => String(campaign.id) === idParam || campaign.slug === idParam) ?? null,
+      );
+      return;
     }
     const cityParam = searchParams.get("city");
     if (cityParam) {
-      return (
-        allCampaigns.find((c) => c.city.toLowerCase() === cityParam.toLowerCase()) ?? null
+      setActiveCampaign(
+        allCampaigns.find((campaign) => campaign.city.toLowerCase() === cityParam.toLowerCase()) ?? null,
       );
+      return;
     }
-    return null;
-  });
+    setActiveCampaign(null);
+  }, [allCampaigns, searchParams]);
 
   const [reducedMotion, setReducedMotion] = useState(() =>
     typeof window !== "undefined"
@@ -364,43 +387,64 @@ export default function CampaignsPage() {
           reducedMotion={reducedMotion}
         />
 
-        <CampaignOverview campaigns={allCampaigns} />
+        {campaignsLoading ? (
+          <PageLoader label="Loading campaigns" className="bg-white" />
+        ) : campaignsError ? (
+          <section className="mx-auto my-16 max-w-2xl rounded-3xl border border-[#12102B]/10 px-6 py-12 text-center" role="alert">
+            <h2 className="text-2xl font-medium tracking-[-0.03em]">Campaigns couldn’t load</h2>
+            <p className="mt-3 text-sm text-[#5d5780]">{campaignsError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setCampaignsLoading(true);
+                setReloadToken((token) => token + 1);
+              }}
+              className="mt-6 cursor-pointer rounded-full bg-[#12102B] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#5B4BDB]"
+            >
+              Try again
+            </button>
+          </section>
+        ) : (
+          <>
+            <CampaignOverview campaigns={allCampaigns} />
 
-        <section className="bg-white px-[5vw] py-20 sm:py-28">
-          <div className="mx-auto max-w-7xl">
-            <CampaignFilters
-              selectedType={selectedType}
-              onTypeChange={setSelectedType}
-              categories={categories}
-              selectedCategoryId={selectedCategoryId}
-              onCategoryChange={setSelectedCategoryId}
-              searchQuery={searchQuery}
-              onSearchChange={setSearchQuery}
-              sortBy={sortBy}
-              onSortChange={setSortBy}
-              resultCount={filteredCampaigns.length}
-            />
+            <section className="bg-white px-[5vw] py-20 sm:py-28">
+              <div className="mx-auto max-w-7xl">
+                <CampaignFilters
+                  selectedType={selectedType}
+                  onTypeChange={setSelectedType}
+                  categories={categories}
+                  selectedCategoryId={selectedCategoryId}
+                  onCategoryChange={setSelectedCategoryId}
+                  searchQuery={searchQuery}
+                  onSearchChange={setSearchQuery}
+                  sortBy={sortBy}
+                  onSortChange={setSortBy}
+                  resultCount={filteredCampaigns.length}
+                />
 
-            <CampaignGrid
-              campaigns={filteredCampaigns}
+                <CampaignGrid
+                  campaigns={filteredCampaigns}
+                  onSelectCampaign={setActiveCampaign}
+                  reducedMotion={reducedMotion}
+                />
+              </div>
+            </section>
+
+            {featuredCampaign && (
+              <FeaturedCampaign
+                campaign={featuredCampaign}
+                onSelect={setActiveCampaign}
+              />
+            )}
+
+            <CampaignLocationExplorer
+              campaigns={allCampaigns}
               onSelectCampaign={setActiveCampaign}
               reducedMotion={reducedMotion}
             />
-          </div>
-        </section>
-
-        {featuredCampaign && (
-          <FeaturedCampaign
-            campaign={featuredCampaign}
-            onSelect={setActiveCampaign}
-          />
+          </>
         )}
-
-        <CampaignLocationExplorer
-          campaigns={allCampaigns}
-          onSelectCampaign={setActiveCampaign}
-          reducedMotion={reducedMotion}
-        />
 
         <CampaignClosingCTA onExploreClick={scrollToDiscovery} />
       </main>

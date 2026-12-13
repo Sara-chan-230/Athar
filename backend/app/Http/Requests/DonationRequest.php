@@ -12,7 +12,7 @@ class DonationRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return ! $this->user()?->roles()->where('name', 'beneficiary')->exists();
     }
 
     /**
@@ -28,6 +28,10 @@ class DonationRequest extends FormRequest
             'amount' => ['required', 'numeric', 'gt:0'],
             'donorName' => ['nullable', 'string', 'max:255'],
             'donorEmail' => ['nullable', 'email', 'max:255'],
+            'donorPhone' => ['nullable', 'string', 'max:30'],
+            'donorCity' => ['nullable', 'string', 'max:255'],
+            'isAnonymous' => ['sometimes', 'boolean'],
+            'message' => ['nullable', 'string', 'max:2000'],
         ];
     }
 }

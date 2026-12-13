@@ -61,16 +61,29 @@ export interface DonationPayload {
   amount: number;
   donorName?: string;
   donorEmail?: string;
+  donorPhone?: string;
+  donorCity?: string;
+  isAnonymous?: boolean;
+  message?: string;
 }
 
 export interface DonationSubmitResponse {
   ok: boolean;
-  donation?: {
+  donation: {
     id: number;
     reference: string;
     amount: string | number;
-    currency: string;
-    status: string;
+    currency: "MAD";
+    status: "demo";
+    donor_name: string;
+    donor_email: string;
+    donor_phone: string | null;
+    donor_city: string | null;
+    is_anonymous: boolean;
+    message: string | null;
+    submitted_at: string;
+    receipt_number: string | null;
+    receipt_issued_at: string | null;
   };
 }
 
@@ -82,6 +95,23 @@ export interface VolunteerApplication {
   email?: string;
   availability?: string;
   notes?: string;
+}
+
+export interface VolunteerSessionApplication {
+  id: number;
+  session_id: number;
+  status: string;
+  rejection_reason?: string | null;
+}
+
+export async function fetchVolunteerApplications(): Promise<VolunteerSessionApplication[]> {
+  const applications = await apiRequest<VolunteerSessionApplication[]>(
+    "/api/helper/participations",
+  );
+  if (!Array.isArray(applications)) {
+    throw new Error("The volunteering service returned an invalid application list.");
+  }
+  return applications;
 }
 
 const STATIC_CAMPAIGNS: Campaign[] = [
@@ -157,14 +187,18 @@ export async function submitDonation(
       amount: payload.amount,
       donorName: payload.donorName,
       donorEmail: payload.donorEmail,
+      donorPhone: payload.donorPhone,
+      donorCity: payload.donorCity,
+      isAnonymous: payload.isAnonymous,
+      message: payload.message,
     },
   });
 }
 
 export async function submitVolunteerApplication(
   payload: VolunteerApplication,
-): Promise<{ ok: boolean; application?: Record<string, unknown> }> {
-  return apiRequest<{ ok: boolean; application?: Record<string, unknown> }>(
+): Promise<{ ok: boolean; application: VolunteerSessionApplication }> {
+  return apiRequest<{ ok: boolean; application: VolunteerSessionApplication }>(
     "/api/volunteers",
     {
       method: "POST",

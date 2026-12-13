@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import {
   Activity,
@@ -7,6 +7,7 @@ import {
   Banknote,
   Bell,
   CheckCheck,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Flag,
@@ -26,6 +27,8 @@ import { useAdmin } from "../state/AdminStore";
 import { usePageEnter } from "../hooks/motion";
 import AtharLogo from "../../components/ui/AtharLogo";
 import { clearAuthUser } from "../../services/authService";
+import { useAuthUser } from "../../hooks/useAuthUser";
+import { publicStorageUrl } from "../../services/apiClient";
 
 interface NavItem {
   label: string;
@@ -204,6 +207,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { state, actions } = useAdmin();
+  const authUser = useAuthUser();
+  const adminName = authUser?.full_name || "Administrator";
+  const adminInitials = adminName.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
+  const profileImage = publicStorageUrl(authUser?.avatar_path);
   const groups = useNavGroups();
   const contentRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -353,7 +360,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
       <aside className={`ath-sidebar${mobileOpen ? " is-mobile-open" : ""}`}>
         <div className="ath-brand">
-          <div className="ath-brand-lockup">
+          <Link to="/" className="ath-brand-lockup text-inherit no-underline hover:text-inherit" aria-label="Athar home" title="Go to home" onClick={() => setMobileOpen(false)}>
             <span className="ath-brand-mark">
               <AtharLogo size={24} variant="light" />
             </span>
@@ -361,7 +368,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
               <div className="ath-brand-name">Athar</div>
               <div className="ath-brand-sub">Impact Control</div>
             </div>
-          </div>
+          </Link>
 
           {mobileOpen && (
             <button
@@ -407,9 +414,9 @@ export default function AdminShell({ children }: { children: ReactNode }) {
 
         <div className="ath-sidebar-foot">
           <div className="ath-admin-card">
-            <span className="ath-avatar">YB</span>
+            <span className="ath-avatar overflow-hidden">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : adminInitials}</span>
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontSize: 13, fontWeight: 600 }}>Younes Belkacem</div>
+              <div style={{ fontSize: 13, fontWeight: 600 }}>{adminName}</div>
               <div style={{ fontSize: 11, color: "rgba(239,237,255,.75)" }}>
                 Administrator
               </div>
@@ -622,19 +629,23 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                 setNotifOpen(false);
               }}
               aria-label="Administrator profile menu"
-              className="ath-avatar"
-              style={{ border: 0, cursor: "pointer" }}
+              aria-expanded={profileOpen}
+              aria-haspopup="menu"
+              className="flex h-10 items-center gap-1 rounded-xl border border-[#5b4bdb]/15 bg-white p-1 text-[#5b4bdb] shadow-sm transition hover:border-[#5b4bdb]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b4bdb]/40"
             >
-              YB
+              <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#5b4bdb] text-xs font-semibold text-white">
+                {profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : adminInitials}
+              </span>
+              <ChevronDown size={14} className="mr-1 text-[#716d86]" aria-hidden="true" />
             </button>
 
             {profileOpen && (
               <div ref={profilePanelRef} className="ath-popover ath-profile-popover" style={{ width: 250, padding: 8 }}>
                 <div className="ath-profile-summary" style={{ padding: "10px 10px 12px", borderBottom: "1px solid var(--ath-line)" }}>
-                  <span className="ath-profile-avatar">YB</span>
+                  <span className="ath-profile-avatar overflow-hidden">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : adminInitials}</span>
                   <div>
-                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ath-ink)" }}>Younes Belkacem</div>
-                    <div style={{ fontSize: 11.5, color: "var(--ath-mute)", marginTop: 2 }}>younes@athar.ma · Admin</div>
+                    <div style={{ fontSize: 13.5, fontWeight: 700, color: "var(--ath-ink)" }}>{adminName}</div>
+                    <div style={{ fontSize: 11.5, color: "var(--ath-mute)", marginTop: 2 }}>{authUser?.email ?? "Administrator"} · Admin</div>
                   </div>
                 </div>
                 <button

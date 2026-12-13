@@ -525,7 +525,7 @@ export default function VolunteeringAdminPage() {
 
       <div ref={rowsRef} className="volunteer-list" data-enter>
         {tab === "needs-review" && profileQueue.map((profile) => (
-          <article key={profile.id} className="volunteer-request-row" data-volunteer-row>
+          <article key={profile.id} className="volunteer-request-row volunteer-profile-request-row" data-volunteer-row>
             <div className="volunteer-person">
               <span className="volunteer-avatar">{initials(profile.fullName)}</span>
               <div>

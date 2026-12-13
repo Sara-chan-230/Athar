@@ -59,13 +59,15 @@ export default function BeneficiaryDashboardPage() {
     </div>
 
     <section data-enter className="ath-card ath-card-pad beneficiary-status-card">
-      <SectionHeader eyebrow="REQUEST STATUS" title="Where your requests stand" description="A clear view of each request stage. The status changes when the Athar team updates your case." />
+      <div className="beneficiary-status-intro">
+        <SectionHeader eyebrow="REQUEST STATUS" title="Where your requests stand" description="A clear view of each request stage. The status changes when the Athar team updates your case." />
+        <Link className="beneficiary-inline-link" to="/beneficiary/requests">View all requests <ArrowRight size={13} /></Link>
+      </div>
       <div className="beneficiary-status-breakdown">{statusCounts.map((item) => <div className="beneficiary-status-row" key={item.key}><span>{item.label}</span><ProgressBar value={item.count / maxStatusCount * 100} height={6} /><strong>{item.count}</strong></div>)}</div>
-      <Link className="beneficiary-inline-link" to="/beneficiary/requests">View all requests <ArrowRight size={13} /></Link>
     </section>
 
     <div className="beneficiary-dashboard-grid">
-      <section data-enter className="ath-card ath-card-flat beneficiary-panel">
+      <section data-enter className="ath-card ath-card-flat ath-card-pad beneficiary-panel">
         <div className="beneficiary-panel-heading"><div><p className="ath-eyebrow">RECENT REQUESTS</p><h2>My aid requests</h2></div><Link to="/beneficiary/requests" className="beneficiary-inline-link">All requests <ArrowRight size={13} /></Link></div>
         {recentRequests.length ? <div className="ath-table-wrap beneficiary-dashboard-request-table"><table className="ath-table beneficiary-request-table"><thead><tr><th>Request</th><th>Submitted</th><th>Assistance</th><th>Status</th><th /></tr></thead><tbody>{recentRequests.map((request) => <tr key={request.id}><td><strong className="beneficiary-table-primary">{request.reference}</strong><small className="beneficiary-table-secondary">{request.title}</small></td><td>{formatBeneficiaryDate(request.submittedAt)}</td><td>{request.assistanceType}<small className="beneficiary-table-secondary">{formatBeneficiaryMoney(request.amount)}</small></td><td><RequestStatus status={request.status} /></td><td><Link className="beneficiary-icon-action" to={`/beneficiary/requests?request=${encodeURIComponent(request.id)}`} aria-label={`View ${request.reference}`}><ArrowRight size={14} /></Link></td></tr>)}</tbody></table></div> : <EmptyState icon={<ClipboardList size={21} />} title="No aid requests yet" description="When you submit a request, its status and updates will appear here." action={profile.verificationStatus === "approved" ? <Link to="/beneficiary/requests?new=1" className="ath-btn ath-btn-primary ath-btn-sm">Submit an Aid Request</Link> : undefined} />}
       </section>

@@ -1,5 +1,6 @@
 import { MOCK_COMMUNITY_POSTS } from "../data/mockCommunityPosts";
 import { getAuthUser } from "./authService";
+import { publicStorageUrl } from "./apiClient";
 import {
   COMMUNITY_PAGE_SIZE,
   type CommunityFilters,
@@ -122,15 +123,17 @@ function assertPost(value: unknown): CommunityPost {
     author: {
       name: post.author?.name || "Athar Team",
       role: post.author?.role || "Official desk",
+      avatar: post.author?.avatar ? publicStorageUrl(String(post.author.avatar)) : undefined,
     },
     publishedAt: String(post.publishedAt ?? new Date().toISOString()),
     likesCount: Number(post.likesCount ?? 0),
     isLikedByCurrentUser: Boolean(post.isLikedByCurrentUser),
     status: post.status === "draft" ? "draft" : "published",
     comments: Array.isArray((post as { comments?: unknown[] }).comments)
-      ? (post as { comments: Array<{ id: string | number; author?: string; content?: string; createdAt?: string }> }).comments.map((c) => ({
+      ? (post as { comments: Array<{ id: string | number; author?: string; avatar?: string | null; content?: string; createdAt?: string }> }).comments.map((c) => ({
           id: String(c.id),
           author: String(c.author ?? "Community member"),
+          avatar: c.avatar ? publicStorageUrl(c.avatar) : undefined,
           content: String(c.content ?? ""),
           createdAt: c.createdAt,
         }))
@@ -355,7 +358,7 @@ export async function getPostLikes(postId: string): Promise<CommunityLikeState> 
 export async function commentOnPost(
   postId: string,
   content: string,
-): Promise<{ id: string; author: string; content: string; createdAt: string }> {
+): Promise<{ id: string; author: string; avatar?: string; content: string; createdAt: string }> {
   const user = getAuthUser();
   if (!user) {
     throw new CommunityRequestError("Sign in to post a comment.", "unauthenticated");
@@ -368,6 +371,7 @@ export async function commentOnPost(
   return {
     id: String(body.comment?.id ?? Date.now()),
     author: user.full_name,
+    avatar: publicStorageUrl(user.avatar_path),
     content: body.comment?.content ?? content,
     createdAt: body.comment?.created_at ?? new Date().toISOString(),
   };

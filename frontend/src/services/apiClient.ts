@@ -2,6 +2,12 @@ export const API_BASE_URL =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ??
   "http://localhost:8000";
 
+export function publicStorageUrl(path: string | null | undefined): string | undefined {
+  if (!path) return undefined;
+  if (/^https?:\/\//i.test(path)) return path;
+  return `${API_BASE_URL.replace(/\/+$/, "")}/storage/${path.replace(/^\/+/, "")}`;
+}
+
 export class ApiError extends Error {
   status: number;
   data?: unknown;

@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import {
   Bell,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardCheck,
@@ -20,6 +21,7 @@ import AtharLogo from "../../components/ui/AtharLogo";
 import { PageLoader } from "../../components/ui/LoadingSpinner";
 import { useDistributor } from "../DistributorStore";
 import { clearAuthUser } from "../../services/authService";
+import { publicStorageUrl } from "../../services/apiClient";
 
 const NAV = [
   { section: "Overview", items: [{ label: "Dashboard", path: "/distributor", icon: Gauge, exact: true }] },
@@ -55,6 +57,7 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
   const location = useLocation();
   const navigate = useNavigate();
   const { loading, profile, distributions, notifications } = useDistributor();
+  const profileImage = publicStorageUrl(profile.photo);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -116,13 +119,13 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
 
       <aside className={`ath-sidebar${mobileOpen ? " is-mobile-open" : ""}`}>
         <div className="ath-brand">
-          <div className="ath-brand-lockup">
+          <Link to="/" className="ath-brand-lockup text-inherit no-underline hover:text-inherit" aria-label="Athar home" title="Go to home" onClick={() => setMobileOpen(false)}>
             <span className="ath-brand-mark"><AtharLogo size={24} variant="light" /></span>
             <div className="ath-brand-text">
               <div className="ath-brand-name">Athar</div>
               <div className="ath-brand-sub">Impact Control</div>
             </div>
-          </div>
+          </Link>
           {mobileOpen && (
             <button type="button" className="md:hidden" onClick={() => setMobileOpen(false)} aria-label="Close navigation menu">
               <X size={15} />
@@ -163,7 +166,7 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
 
         <div className="ath-sidebar-foot">
           <div className="ath-admin-card">
-            <span className="ath-avatar">{initials}</span>
+            <span className="ath-avatar overflow-hidden">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : initials}</span>
             <div>
               <div style={{ fontSize: 12.5, fontWeight: 700 }}>{profile.name}</div>
               <div style={{ fontSize: 10.5, color: "rgba(239,237,255,.75)" }}>Field Distributor</div>
@@ -219,13 +222,14 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
             <Bell size={16} />
           </button>
           <div className="distributor-profile-menu-anchor" ref={profileMenuRef}>
-            <button type="button" className="ath-avatar" onClick={() => setMenuOpen((value) => !value)} aria-label="Distributor profile menu" aria-expanded={menuOpen} aria-haspopup="menu">
-              {initials}
+            <button type="button" className="flex h-10 items-center gap-1 rounded-xl border border-[#5b4bdb]/15 bg-white p-1 text-[#5b4bdb] shadow-sm transition hover:border-[#5b4bdb]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b4bdb]/40" onClick={() => setMenuOpen((value) => !value)} aria-label="Distributor profile menu" aria-expanded={menuOpen} aria-haspopup="menu">
+              <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#5b4bdb] text-xs font-semibold text-white">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : initials}</span>
+              <ChevronDown size={14} className="mr-1 text-[#716d86]" aria-hidden="true" />
             </button>
             {menuOpen && (
               <div className="ath-popover ath-profile-popover" role="menu" aria-label="Distributor account menu" style={{ width: 250, padding: 8 }}>
                 <div className="ath-profile-summary" style={{ padding: "10px", borderBottom: "1px solid var(--ath-line)" }}>
-                  <span className="ath-profile-avatar">{initials}</span>
+                  <span className="ath-profile-avatar overflow-hidden">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : initials}</span>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 700 }}>{profile.name}</div>
                     <div style={{ fontSize: 11, color: "var(--ath-mute)" }}>Field Distributor</div>

@@ -23,8 +23,8 @@ export default function PostHeader({ post, titleId, display = false }: PostHeade
   return (
     <header>
       <div className="flex items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-[#f3f0ff] ring-1 ring-[#5B4BDB]/15">
-          <AtharLogo size={22} />
+        <span className="grid size-10 shrink-0 place-items-center overflow-hidden rounded-full bg-[#f3f0ff] ring-1 ring-[#5B4BDB]/15">
+          {post.author.avatar ? <img src={post.author.avatar} alt="" className="size-full object-cover" /> : <AtharLogo size={22} />}
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-[#12102B]">{post.author.name}</p>

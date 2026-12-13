@@ -202,7 +202,7 @@ export default function CommunityPage() {
   const handleComment = async (post: CommunityPost, content: string) => {
     if (!user) {
       setLoginOpen(true);
-      return;
+      throw new Error("Sign in to post a comment.");
     }
     try {
       const added = await commentOnPost(post.id, content);
@@ -220,13 +220,14 @@ export default function CommunityPage() {
       } else {
         toast.error("Comment failed", error instanceof Error ? error.message : "Could not submit comment.");
       }
+      throw error;
     }
   };
 
   const handleReport = async (post: CommunityPost, reason: string) => {
     if (!user) {
       setLoginOpen(true);
-      return;
+      throw new Error("Sign in to submit a report.");
     }
     try {
       await reportCommunityPost(post.id, reason);
@@ -237,6 +238,7 @@ export default function CommunityPage() {
       } else {
         toast.error("Report failed", error instanceof Error ? error.message : "Could not submit report.");
       }
+      throw error;
     }
   };
 

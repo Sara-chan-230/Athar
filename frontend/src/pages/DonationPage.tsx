@@ -13,14 +13,13 @@ import {
   UserRound,
 } from "lucide-react";
 import Header from "../components/ui/Header";
-import { LoadingSpinner } from "../components/ui/LoadingSpinner";
+import { LoadingSpinner, PageLoader } from "../components/ui/LoadingSpinner";
 import { useAuthUser } from "../hooks/useAuthUser";
-import { fetchLiveAtlasCampaigns, getAtlasCampaigns, type AtlasCampaign } from "../services/atlasService";
+import { fetchLiveAtlasCampaigns, type AtlasCampaign } from "../services/atlasService";
 import { submitDonation } from "../services/campaignsService";
 import { useToast } from "../context/ToastContext";
 import { downloadDemoDonationConfirmationPdf } from "../admin/services/pdfReceipt";
 import type { DonationRecord } from "../admin/types";
-import { saveDemoDonation } from "../services/demoDonationStore";
 import "./donation-page.css";
 
 const AMOUNT_OPTIONS = [50, 100, 200, 500];
@@ -30,12 +29,6 @@ interface DonorDetails {
   fullName: string;
   email: string;
   phone: string;
-}
-
-function referencePreview(): string {
-  const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-  const token = Math.random().toString(36).slice(2, 7).toUpperCase();
-  return `ATH-DEMO-${date}-${token}`;
 }
 
 function profileDetails(email: string): Partial<DonorDetails> {
@@ -67,16 +60,33 @@ export default function DonationPage() {
   const rootRef = useRef<HTMLElement>(null);
   const submissionLockRef = useRef(false);
   const submissionTimerRef = useRef<number | null>(null);
-  const [campaigns, setCampaigns] = useState<AtlasCampaign[]>(() => getAtlasCampaigns());
+  const [campaigns, setCampaigns] = useState<AtlasCampaign[]>([]);
+  const [campaignsLoading, setCampaignsLoading] = useState(true);
+  const [campaignsError, setCampaignsError] = useState<string | null>(null);
+  const [campaignRetry, setCampaignRetry] = useState(0);
   useEffect(() => {
     let active = true;
-    void fetchLiveAtlasCampaigns().then((live) => {
-      if (active && live.length > 0) setCampaigns(live);
-    });
+    setCampaignsLoading(true);
+    setCampaignsError(null);
+    void fetchLiveAtlasCampaigns(false)
+      .then((result) => {
+        if (active) setCampaigns(result);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setCampaigns([]);
+          setCampaignsError(
+            error instanceof Error ? error.message : "Campaigns could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setCampaignsLoading(false);
+      });
     return () => {
       active = false;
     };
-  }, []);
+  }, [campaignRetry]);
   const campaign = useMemo(
     () => campaigns.find((item) => String(item.id) === campaignId || item.slug === campaignId) ?? null,
     [campaignId, campaigns],
@@ -104,7 +114,6 @@ export default function DonationPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittedDonation, setSubmittedDonation] = useState<DonationRecord | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  const [reference] = useState(referencePreview);
 
   const amount = selectedAmount === "custom" ? Number(customAmount) : Number(selectedAmount);
 
@@ -177,6 +186,41 @@ export default function DonationPage() {
     );
   }
 
+  if (campaignsLoading) {
+    return (
+      <>
+        <Header reducedMotion={reducedMotion} />
+        <main className="min-h-[65vh] bg-white px-6 py-10">
+          <PageLoader label="Loading campaign" />
+        </main>
+      </>
+    );
+  }
+
+  if (campaignsError) {
+    return (
+      <>
+        <Header reducedMotion={reducedMotion} />
+        <main className="flex min-h-[65vh] items-center justify-center bg-white px-6 py-10 text-[#12102B]">
+          <section className="max-w-lg text-center" role="alert">
+            <h1 className="text-2xl font-medium">Campaign couldn’t load</h1>
+            <p className="mt-3 text-sm text-[#5d5780]">{campaignsError}</p>
+            <button
+              type="button"
+              onClick={() => {
+                setCampaignsLoading(true);
+                setCampaignRetry((retry) => retry + 1);
+              }}
+              className="mt-6 cursor-pointer rounded-full bg-[#12102B] px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-[#5B4BDB]"
+            >
+              Try again
+            </button>
+          </section>
+        </main>
+      </>
+    );
+  }
+
   if (!campaign || campaign.type !== "donation") {
     return (
       <>
@@ -233,49 +277,45 @@ export default function DonationPage() {
     setSubmitting(true);
 
     try {
-      let apiReference = reference;
-      try {
-        const res = await submitDonation({
-          campaignId: String(campaign.id),
-          campaignCity: campaign.city,
-          amount,
-          donorName: isAnonymous ? "Anonymous" : donor.fullName.trim(),
-          donorEmail: donor.email.trim(),
-        });
-        if (res.donation?.reference) {
-          apiReference = res.donation.reference;
-        }
-      } catch (apiErr) {
-        // If backend rejects validation (422) vs offline, show error when server responded meaningfully
-        if (apiErr instanceof Error && "status" in apiErr && (apiErr as { status: number }).status === 422) {
-          throw apiErr;
-        }
-      }
-
-      const record: DonationRecord = {
-        id: `demo-${apiReference}`,
-        reference: apiReference,
-        transactionRef: apiReference,
+      const response = await submitDonation({
         campaignId: String(campaign.id),
-        campaignTitle: campaign.title,
-        donorName: donor.fullName.trim(),
+        campaignCity: campaign.city,
+        amount,
+        donorName: isAnonymous ? "Anonymous" : donor.fullName.trim(),
         donorEmail: donor.email.trim(),
-        donorAccountEmail: user.email,
         donorPhone: donor.phone.trim() || undefined,
         donorCity: user.city || undefined,
         isAnonymous,
         message: message.trim() || undefined,
-        amount,
-        currency: "MAD",
+      });
+      if (!response.ok || !response.donation.reference) {
+        throw new Error("The donation service did not confirm the record.");
+      }
+      const savedDonation = response.donation;
+
+      const record: DonationRecord = {
+        id: String(savedDonation.id),
+        reference: savedDonation.reference,
+        transactionRef: savedDonation.reference,
+        campaignId: String(campaign.id),
+        campaignTitle: campaign.title,
+        donorName: savedDonation.donor_name,
+        donorEmail: savedDonation.donor_email,
+        donorAccountEmail: user.email,
+        donorPhone: savedDonation.donor_phone ?? undefined,
+        donorCity: savedDonation.donor_city ?? undefined,
+        isAnonymous: savedDonation.is_anonymous,
+        message: savedDonation.message ?? undefined,
+        amount: Number(savedDonation.amount),
+        currency: savedDonation.currency,
         method: "demo",
-        status: "demo",
-        date: new Date().toISOString(),
-        receiptIssued: true,
-        receiptNumber: `RCP-${apiReference}`,
+        status: savedDonation.status,
+        date: savedDonation.submitted_at,
+        receiptIssued: Boolean(savedDonation.receipt_issued_at),
+        receiptNumber: savedDonation.receipt_number ?? undefined,
       };
 
-      saveDemoDonation(record);
-      toast.success("Donation recorded", `${formatMad(amount)} logged for ${campaign.title} (${apiReference}).`);
+      toast.success("Donation recorded", `${formatMad(amount)} logged for ${campaign.title} (${savedDonation.reference}).`);
       submissionTimerRef.current = window.setTimeout(() => {
         setSubmittedDonation(record);
         submissionTimerRef.current = null;
@@ -318,7 +358,7 @@ export default function DonationPage() {
           {submittedDonation ? (
             <section className="donation-success donation-step-panel" aria-live="polite">
               <span className="donation-success-mark"><CheckCircle2 size={30} /></span>
-              <span className="donation-kicker">YOUR CONTRIBUTION IS RECORDED LOCALLY</span>
+              <span className="donation-kicker">YOUR CONTRIBUTION IS RECORDED IN ATHAR</span>
               <h2>Donation Submitted – Demo Mode</h2>
               <p className="donation-success-lead">
                 {formatMad(submittedDonation.amount)} for <strong>{campaign.title}</strong>
@@ -474,7 +514,6 @@ export default function DonationPage() {
                           <div><span>Donor identity</span><strong>{visibleDonorName}</strong></div>
                           <div><span>Contact email</span><strong>{donor.email}</strong></div>
                           <div><span>Donation date</span><strong>{new Date().toLocaleDateString()}</strong></div>
-                          <div><span>Demo reference preview</span><strong>{reference}</strong></div>
                           {message.trim() && <div><span>Message</span><strong>{message.trim()}</strong></div>}
                         </div>
                         <div className="donation-disclaimer">

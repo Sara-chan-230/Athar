@@ -15,7 +15,11 @@ import {
 import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { formatShortDate, type AtlasCampaign } from "../../services/atlasService";
 import { useAuthUser } from "../../hooks/useAuthUser";
-import { submitVolunteerApplication } from "../../services/campaignsService";
+import {
+  fetchVolunteerApplications,
+  submitVolunteerApplication,
+  type VolunteerSessionApplication,
+} from "../../services/campaignsService";
 import { useToast } from "../../context/ToastContext";
 
 interface CampaignDetailsProps {
@@ -39,12 +43,14 @@ export default function CampaignDetails({
   const [availability, setAvailability] = useState("Weekends");
   const [submitting, setSubmitting] = useState(false);
   const [applyError, setApplyError] = useState<string | null>(null);
-  const [appliedSuccess, setAppliedSuccess] = useState(false);
+  const [sessionApplications, setSessionApplications] = useState<VolunteerSessionApplication[]>([]);
+  const [applicationsLoading, setApplicationsLoading] = useState(false);
+  const [applicationsError, setApplicationsError] = useState<string | null>(null);
+  const [applicationsReloadToken, setApplicationsReloadToken] = useState(0);
 
   useEffect(() => {
     setApplyOpen(false);
     setApplyError(null);
-    setAppliedSuccess(false);
     setNotes("");
     if (campaign?.sessions?.[0]) {
       setSelectedSessionId(String(campaign.sessions[0].id));
@@ -52,6 +58,42 @@ export default function CampaignDetails({
       setSelectedSessionId("");
     }
   }, [campaign]);
+
+  useEffect(() => {
+    let active = true;
+    if (user?.role !== "helper" || campaign?.type !== "volunteering") {
+      setSessionApplications([]);
+      setApplicationsLoading(false);
+      setApplicationsError(null);
+      return () => {
+        active = false;
+      };
+    }
+
+    setApplicationsLoading(true);
+    setApplicationsError(null);
+    void fetchVolunteerApplications()
+      .then((applications) => {
+        if (active) setSessionApplications(applications);
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          setSessionApplications([]);
+          setApplicationsError(
+            error instanceof Error
+              ? error.message
+              : "Your session applications could not be loaded.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setApplicationsLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [campaign?.id, campaign?.type, user?.role, applicationsReloadToken]);
 
   useEffect(() => {
     if (!campaign) return;
@@ -78,22 +120,68 @@ export default function CampaignDetails({
   if (!campaign) return null;
 
   const isDonation = campaign.type === "donation";
+  const isBeneficiary = user?.role === "beneficiary";
+  const selectedApplication = sessionApplications.find(
+    (application) => String(application.session_id) === selectedSessionId,
+  );
+  const selectedApplicationStatus =
+    selectedApplication?.status === "pending"
+      ? {
+          title: "Request submitted",
+          message: "Your request is awaiting coordinator approval.",
+        }
+      : selectedApplication?.status === "approved"
+        ? {
+            title: "Request approved",
+            message: "Your participation in this session is approved.",
+          }
+        : selectedApplication?.status === "rejected"
+          ? {
+              title: "Request not approved",
+              message:
+                selectedApplication.rejection_reason ||
+                "Your request was not approved by the campaign coordinator.",
+            }
+          : selectedApplication && selectedApplication.status !== "cancelled"
+            ? {
+                title: "Request status",
+                message: `Your request is ${selectedApplication.status}.`,
+              }
+            : null;
 
   const handleApplySubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!user || submitting) return;
+    if (
+      !user ||
+      submitting ||
+      applicationsLoading ||
+      applicationsError ||
+      !selectedSessionId ||
+      (selectedApplication && selectedApplication.status !== "cancelled")
+    ) {
+      return;
+    }
     setApplyError(null);
     setSubmitting(true);
     try {
-      await submitVolunteerApplication({
+      const response = await submitVolunteerApplication({
         campaignId: String(campaign.id),
-        sessionId: selectedSessionId ? Number(selectedSessionId) : undefined,
+        sessionId: Number(selectedSessionId),
         fullName: user.full_name,
         email: user.email,
         availability,
         notes: notes.trim() || "Ready to support this initiative.",
       });
-      setAppliedSuccess(true);
+      if (!response.ok) {
+        throw new Error("The volunteering service did not confirm your request.");
+      }
+      setSessionApplications((current) => [
+        ...current.filter(
+          (application) => application.session_id !== response.application.session_id,
+        ),
+        response.application,
+      ]);
+      setApplyOpen(false);
       toast.success(
         "Volunteer application submitted",
         `Your request for ${campaign.title} is now pending coordinator approval.`,
@@ -211,17 +299,21 @@ export default function CampaignDetails({
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#12102B]/10 pt-5">
                 <p className="max-w-md text-xs leading-relaxed text-[#5d5780]">
-                  Helpers can record a contribution and download an official Athar confirmation receipt.
+                  {isBeneficiary
+                    ? "Beneficiary accounts cannot submit donations."
+                    : "Helpers can record a contribution and download an Athar confirmation receipt."}
                 </p>
-                <Link
-                  to={`/donate/${campaign.id}`}
-                  onClick={onClose}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105"
-                >
-                  <HeartHandshake size={16} aria-hidden="true" />
-                  <span>Donate Now</span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
+                {!isBeneficiary && (
+                  <Link
+                    to={`/donate/${campaign.id}`}
+                    onClick={onClose}
+                    className="inline-flex items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105"
+                  >
+                    <HeartHandshake size={16} aria-hidden="true" />
+                    <span>Donate Now</span>
+                    <ArrowUpRight size={15} aria-hidden="true" />
+                  </Link>
+                )}
               </div>
             </div>
           ) : (
@@ -294,18 +386,58 @@ export default function CampaignDetails({
                 </div>
               </div>
 
-              {appliedSuccess ? (
-                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#0e9f6e]/30 bg-[#0e9f6e]/10 p-5">
-                  <div className="flex items-center gap-3 text-sm font-medium text-[#0e9f6e]">
-                    <CheckCircle2 size={20} aria-hidden="true" />
-                    <span>Application submitted! Track approval in your Helper Dashboard.</span>
-                  </div>
+              {user?.role === "helper" && campaign.sessions.length > 1 && (
+                <label className="block rounded-2xl border border-[#12102B]/10 bg-white p-4">
+                  <span className="block text-xs font-medium text-[#5d5780]">
+                    Select a session to check your application status
+                  </span>
+                  <select
+                    value={selectedSessionId}
+                    onChange={(event) => {
+                      setSelectedSessionId(event.target.value);
+                      setApplyError(null);
+                    }}
+                    className="mt-2 w-full rounded-xl border border-[#12102B]/14 bg-white px-3.5 py-2.5 text-sm text-[#12102B]"
+                  >
+                    {campaign.sessions.map((session) => (
+                      <option key={session.id} value={session.id}>
+                        {session.title} — {formatShortDate(session.starts_at)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+
+              {user?.role === "helper" && applicationsLoading ? (
+                <div className="flex justify-center rounded-2xl border border-[#12102B]/10 p-5">
+                  <LoadingSpinner label="Checking your session application" />
+                </div>
+              ) : user?.role === "helper" && applicationsError ? (
+                <div className="rounded-2xl border border-[#FF6B4A]/35 bg-[#FF6B4A]/10 p-5" role="alert">
+                  <p className="text-sm text-[#9a3412]">{applicationsError}</p>
+                  <button
+                    type="button"
+                    onClick={() => setApplicationsReloadToken((token) => token + 1)}
+                    className="mt-3 cursor-pointer text-xs font-semibold text-[#5B4BDB] underline"
+                  >
+                    Try again
+                  </button>
+                </div>
+              ) : selectedApplicationStatus ? (
+                <div className="rounded-2xl border border-[#0e9f6e]/30 bg-[#0e9f6e]/10 p-5" role="status">
+                  <p className="flex items-center gap-2 text-sm font-semibold text-[#0e9f6e]">
+                    <CheckCircle2 size={18} aria-hidden="true" />
+                    {selectedApplicationStatus.title}
+                  </p>
+                  <p className="mt-1 text-sm text-[#5d5780]">
+                    {selectedApplicationStatus.message}
+                  </p>
                   <Link
                     to="/helper"
                     onClick={onClose}
-                    className="rounded-full bg-[#12102B] px-5 py-2 text-xs font-semibold text-white"
+                    className="mt-3 inline-block text-xs font-semibold text-[#5B4BDB] underline"
                   >
-                    Open Helper Dashboard →
+                    View your Helper Dashboard
                   </Link>
                 </div>
               ) : applyOpen && user?.role === "helper" ? (
@@ -328,25 +460,6 @@ export default function CampaignDetails({
                           Complete your Volunteer Profile in Helper Dashboard →
                         </Link>
                       )}
-                    </div>
-                  )}
-
-                  {campaign.sessions.length > 0 && (
-                    <div>
-                      <label className="block text-xs font-medium text-[#5d5780]">
-                        Select Session
-                      </label>
-                      <select
-                        value={selectedSessionId}
-                        onChange={(e) => setSelectedSessionId(e.target.value)}
-                        className="mt-1 w-full rounded-xl border border-[#12102B]/14 bg-white px-3.5 py-2.5 text-sm text-[#12102B]"
-                      >
-                        {campaign.sessions.map((s) => (
-                          <option key={s.id} value={s.id}>
-                            {s.title} — {formatShortDate(s.starts_at)} ({s.location})
-                          </option>
-                        ))}
-                      </select>
                     </div>
                   )}
 
@@ -394,23 +507,41 @@ export default function CampaignDetails({
                     </button>
                   </div>
                 </form>
+              ) : isBeneficiary ? (
+                <p
+                  role="note"
+                  className="rounded-2xl border border-[#5B4BDB]/20 bg-[#f7f7fc] px-5 py-4 text-sm leading-relaxed text-[#5d5780]"
+                >
+                  Beneficiary accounts cannot join volunteer campaigns. You can still view
+                  the campaign details and available sessions.
+                </p>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#12102B]/10 pt-5">
                   <p className="text-xs text-[#5d5780]">
                     {user?.role === "helper"
-                      ? "Apply directly to an upcoming field session with your Helper account."
+                      ? selectedApplication?.status === "cancelled"
+                        ? "Your previous request was cancelled. You may request this session again."
+                        : campaign.sessions.length === 0
+                          ? "There are no available sessions to join right now."
+                          : "Apply directly to an upcoming field session with your Helper account."
                       : "Sign in as a Helper to request participation in an open session."}
                   </p>
                   {user?.role === "helper" ? (
-                    <button
-                      type="button"
-                      onClick={() => setApplyOpen(true)}
-                      className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#5B4BDB] px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110"
-                    >
-                      <Users size={16} aria-hidden="true" />
-                      <span>Join campaign</span>
-                      <ArrowUpRight size={15} aria-hidden="true" />
-                    </button>
+                    campaign.sessions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setApplyOpen(true)}
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#5B4BDB] px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110"
+                      >
+                        <Users size={16} aria-hidden="true" />
+                        <span>
+                          {selectedApplication?.status === "cancelled"
+                            ? "Request to join again"
+                            : "Join campaign"}
+                        </span>
+                        <ArrowUpRight size={15} aria-hidden="true" />
+                      </button>
+                    )
                   ) : (
                     <Link
                       to="/login"

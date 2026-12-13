@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { ApplicationStatus, DonationRecord } from "../admin/types";
 import { fetchLiveAtlasCampaigns, type AtlasCampaign, type AtlasSession } from "../services/atlasService";
-import type { AuthUser } from "../services/authService";
-import { API_BASE_URL, apiRequest, fetchPlatformMeta } from "../services/apiClient";
+import { getAuthUser, persistAuthUser, type AuthUser } from "../services/authService";
+import { API_BASE_URL, apiRequest, fetchPlatformMeta, publicStorageUrl } from "../services/apiClient";
 import {
   getVolunteerProfileProgress,
   type VolunteerCertificateFile,
@@ -218,12 +218,6 @@ const EMPTY_FORM: VolunteerProfileForm = {
   hasTransportation: "",
 };
 
-function storageUrl(path: string | null | undefined): string | undefined {
-  if (!path) return undefined;
-  if (/^https?:\/\//i.test(path)) return path;
-  return `${API_BASE_URL}/storage/${path.replace(/^\/+/, "")}`;
-}
-
 function profileStatus(value: string | undefined): VolunteerSetupStatus {
   if (value === "approved") return "approved";
   if (value === "pending_review" || value === "pending") return "pending_review";
@@ -256,7 +250,7 @@ function mapProfile(user: AuthUser, data: BackendProfile, cities: HelperCity[]):
     gender: volunteer?.gender && !/^non[\s-]?binary$/i.test(volunteer.gender) ? volunteer.gender : "",
     city,
     address: volunteer?.address ?? "",
-    profilePhoto: storageUrl(volunteer?.photo_path) ?? "",
+    profilePhoto: publicStorageUrl(volunteer?.photo_path) ?? "",
     bloodType: volunteer?.blood_type ?? "",
     emergencyContactName: volunteer?.emergency_contact_name ?? "",
     emergencyContactPhone: volunteer?.emergency_contact_phone ?? "",
@@ -293,7 +287,7 @@ function mapProfile(user: AuthUser, data: BackendProfile, cities: HelperCity[]):
     phone: account?.phone ?? user.phone ?? "",
     city: account?.city?.name ?? user.city ?? "",
     bio: data.helper_profile?.bio ?? "",
-    photo: storageUrl(account?.avatar_path),
+    photo: publicStorageUrl(account?.avatar_path),
     skills: form.skills.filter((skill) => skill !== "Other").concat(form.otherSkills ? [form.otherSkills] : []),
     availability: formatAvailability(form.availability),
     volunteerStatus: legacyVolunteerStatus(status),
@@ -521,6 +515,12 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
   const refreshProfile = useCallback(async (formOverride?: VolunteerProfileForm) => {
     const data = await apiRequest<BackendProfile>("/api/profile");
     const next = mapProfile(user, data, cities);
+    if (data.user?.avatar_path !== undefined) {
+      const authUser = getAuthUser();
+      if (authUser && authUser.avatar_path !== data.user.avatar_path) {
+        persistAuthUser({ ...authUser, avatar_path: data.user.avatar_path }, true);
+      }
+    }
     if (formOverride) {
       next.volunteerForm = formOverride;
       next.city = data.user?.city?.name ?? next.city;
@@ -591,7 +591,7 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
           method: "POST",
           body: photoData,
         });
-        savedForm.profilePhoto = storageUrl(uploaded.photo_path) ?? form.profilePhoto;
+        savedForm.profilePhoto = publicStorageUrl(uploaded.photo_path) ?? form.profilePhoto;
       }
 
       for (let index = 0; index < savedForm.certifications.length; index += 1) {

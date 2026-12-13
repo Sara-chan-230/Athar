@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ArrowDown, MapPin } from "lucide-react";
+import { useAuthUser } from "../../hooks/useAuthUser";
 
 interface CampaignHeroProps {
   onDiscoverClick: () => void;
@@ -13,6 +14,7 @@ export default function CampaignHero({
   reducedMotion,
 }: CampaignHeroProps) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const isBeneficiary = useAuthUser()?.role === "beneficiary";
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -109,12 +111,21 @@ export default function CampaignHero({
             >
               <span>Explore campaigns →</span>
             </button>
-            <Link
-              to="/register"
-              className="inline-flex items-center rounded-full border border-white/25 bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition hover:border-[#5B4BDB] hover:bg-[#5B4BDB]/25"
-            >
-              Become a volunteer
-            </Link>
+            {isBeneficiary ? (
+              <p
+                role="note"
+                className="max-w-sm rounded-full border border-white/20 bg-white/[0.04] px-5 py-3 text-sm text-[#d4cff0] backdrop-blur-sm"
+              >
+                Volunteer opportunities are available to Helper accounts.
+              </p>
+            ) : (
+              <Link
+                to="/register"
+                className="inline-flex items-center rounded-full border border-white/25 bg-white/[0.04] px-6 py-3.5 text-sm font-medium text-white backdrop-blur-sm transition hover:border-[#5B4BDB] hover:bg-[#5B4BDB]/25"
+              >
+                Become a volunteer
+              </Link>
+            )}
           </div>
         </div>
 

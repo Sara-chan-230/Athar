@@ -53,7 +53,7 @@ export default function DistributorProfilePage() {
           </form>
         </section>
         <aside data-enter className="ath-card ath-card-flat ath-card-pad col-span-12 lg:col-span-4">
-          <span className="distributor-profile-avatar">{form.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
+          <span className="distributor-profile-avatar overflow-hidden">{form.photo ? <img src={form.photo} alt="" className="h-full w-full object-cover" /> : form.name.split(" ").map((part) => part[0]).join("").slice(0, 2)}</span>
           <h2 style={{ fontSize: 18, margin: "12px 0 4px" }}>{form.name}</h2>
           <p style={{ margin: 0, color: "var(--ath-mute)", fontSize: 12.5 }}>Field Distributor · {form.city}</p>
           <div className="ath-protect neutral" style={{ marginTop: 16, width: "100%" }}>

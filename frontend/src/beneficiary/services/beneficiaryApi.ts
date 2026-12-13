@@ -1,4 +1,4 @@
-import { API_BASE_URL, apiRequest, fetchPlatformMeta, type PlatformMeta } from "../../services/apiClient";
+import { API_BASE_URL, apiRequest, fetchPlatformMeta, publicStorageUrl, type PlatformMeta } from "../../services/apiClient";
 import type { AidDocument, AidRequest, Distribution } from "../../admin/types";
 import type { AuthUser } from "../../services/authService";
 import type { BeneficiaryNotification, BeneficiaryProfile } from "../data/beneficiaryMockData";
@@ -51,6 +51,7 @@ export function emptyBeneficiaryProfile(user: AuthUser): BeneficiaryProfile {
   return {
     fullName: user.full_name,
     email: user.email,
+    photo: publicStorageUrl(user.avatar_path),
     phone: user.phone ?? "",
     city: user.city ?? "",
     address: "",
@@ -71,6 +72,7 @@ function mapProfile(payload: unknown, fallback: AuthUser): BeneficiaryProfile {
   return {
     fullName: text(user, "name", fallback.full_name),
     email: text(user, "email", fallback.email),
+    photo: publicStorageUrl(text(user, "avatar_path") || fallback.avatar_path),
     phone: text(user, "phone", fallback.phone ?? ""),
     city: text(city, "name", text(userCity, "name", fallback.city ?? "")),
     address: text(beneficiary, "address"),

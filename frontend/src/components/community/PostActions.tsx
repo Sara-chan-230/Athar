@@ -11,7 +11,7 @@ export default function PostActions({ liked, count, pending, onToggle }: PostAct
   const label = liked ? "Unlike this update" : "Like this update";
 
   return (
-    <div className="mt-6 flex items-center">
+    <div className="flex items-center">
       <button
         type="button"
         onClick={onToggle}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import {
   AlertTriangle,
   Camera,
@@ -126,15 +126,8 @@ export default function DistributorDashboardPage({
               Distributor Access Required
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#5d5780]">
-              Sign in via Staff Login using an authorized distributor account (for example{" "}
-              <code>distributor.preview@athar.test</code> / password <code>preview</code>).
+              Distributor tools are reserved for authorized staff. Please contact an administrator if you need access.
             </p>
-            <Link
-              to="/internal/login"
-              className="mt-6 inline-block rounded-full bg-[#FF6B4A] px-6 py-3 text-xs font-semibold text-[#1a0a05]"
-            >
-              Open Staff Login →
-            </Link>
           </div>
         </main>
       </div>
@@ -250,10 +243,9 @@ export default function DistributorDashboardPage({
             <button
               type="button"
               onClick={() => {
-                void clearAuthUser().then(() => {
-                  toast.info("Signed out", "Logistics portal closed.");
-                  navigate("/");
-                });
+                void clearAuthUser();
+                toast.info("Signed out", "Logistics portal closed.");
+                navigate("/");
               }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 px-5 py-2.5 text-xs font-semibold text-white hover:bg-white/10"
             >

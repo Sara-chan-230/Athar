@@ -52,6 +52,7 @@ export interface DistributorDistribution {
 export interface DistributorProfile {
   name: string;
   email: string;
+  photo?: string;
   phone: string;
   city: string;
   cityId: number | null;

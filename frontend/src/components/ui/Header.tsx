@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ArrowUpRight, LogOut, UserRound, X } from "lucide-react";
 import AtharLogo from "./AtharLogo";
 import { useAuthUser } from "../../hooks/useAuthUser";
 import { clearAuthUser, getDashboardPath, getProfilePath } from "../../services/authService";
 import { useToast } from "../../context/ToastContext";
+import { publicStorageUrl } from "../../services/apiClient";
 
 export const MENU_PAGES = [
   {
@@ -52,7 +53,9 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
   const [menuOpen, setMenuOpen] = useState(false);
   const [overLight, setOverLight] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   const user = useAuthUser();
+  const profileImage = publicStorageUrl(user?.avatar_path);
   const toast = useToast();
   const drawerRef = useRef<HTMLElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
@@ -185,13 +188,17 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
               data-cursor-hover
               aria-label={`Open ${user.full_name}'s profile`}
               title="Open profile"
-              className={`grid size-11 place-items-center rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-105 ${
+              className={`grid size-11 place-items-center overflow-hidden rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-105 ${
                 overLight
                   ? "border-[#16103a]/15 bg-white/65 text-[#16103a] hover:border-[#5b2ee5]"
                   : "border-white/20 bg-white/[0.04] text-white hover:border-[#ff6b4a] hover:bg-white/[0.09]"
               }`}
             >
-              <UserRound size={19} aria-hidden="true" />
+              {profileImage ? (
+                <img src={profileImage} alt="" className="size-full object-cover" />
+              ) : (
+                <UserRound size={19} aria-hidden="true" />
+              )}
             </Link>
           )}
           <button
@@ -345,20 +352,13 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
                   >
                     Dashboard ({user.role})
                   </Link>
-                  <Link
-                    to={getProfilePath(user.role)}
-                    onClick={() => setMenuOpen(false)}
-                    className="rounded-full border border-[#16103a]/15 bg-white px-4 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#5b2ee5]"
-                  >
-                    My profile
-                  </Link>
                   <button
                     type="button"
                     onClick={() => {
                       setMenuOpen(false);
-                      void clearAuthUser().then(() => {
-                        toast.info("Signed out", "You have signed out of your Athar session.");
-                      });
+                      void clearAuthUser();
+                      toast.info("Signed out", "You have signed out of your Athar session.");
+                      navigate("/");
                     }}
                     className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#16103a]/15 bg-white px-4 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#ff6b4a]"
                   >
@@ -381,13 +381,6 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
                     className="rounded-full bg-[#5b2ee5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
                   >
                     Register
-                  </Link>
-                  <Link
-                    to="/internal/login"
-                    onClick={() => setMenuOpen(false)}
-                    className="rounded-full border border-[#5b2ee5]/25 bg-[#eceaff] px-4 py-2 text-xs font-semibold text-[#5b2ee5] transition hover:bg-[#5b2ee5] hover:text-white"
-                  >
-                    Staff Login
                   </Link>
                 </div>
               )}

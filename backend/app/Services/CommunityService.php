@@ -84,6 +84,7 @@ class CommunityService
             'author' => [
                 'name' => $post->author?->name ?? 'Athar Team',
                 'role' => 'Official desk',
+                'avatar' => $post->author?->avatar_path,
             ],
             'publishedAt' => $post->published_at?->toIso8601String(),
             'likesCount' => $post->likes()->count(),
@@ -97,6 +98,7 @@ class CommunityService
                 ->map(fn ($c): array => [
                     'id' => (string) $c->id,
                     'author' => $c->author?->name ?? 'Community member',
+                    'avatar' => $c->author?->avatar_path,
                     'content' => $c->content,
                     'createdAt' => $c->created_at?->toIso8601String(),
                 ])

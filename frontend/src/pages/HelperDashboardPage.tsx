@@ -375,10 +375,9 @@ export default function HelperDashboardPage({
               <button
                 type="button"
                 onClick={() => {
-                  void clearAuthUser().then(() => {
-                    toast.info("Signed out", "Session closed safely.");
-                    navigate("/");
-                  });
+                  void clearAuthUser();
+                  toast.info("Signed out", "Session closed safely.");
+                  navigate("/");
                 }}
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/25 px-5 py-3 text-xs font-semibold text-white transition hover:bg-white/10"
               >

@@ -25,6 +25,11 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return user ? <Navigate to={getDashboardPath(user.role)} replace /> : children;
 }
 
+function InternalLoginRoute() {
+  const user = useAuthUser();
+  return user ? <NotFoundPage /> : <InternalLoginPage />;
+}
+
 export default function App() {
   return (
     <PageTransition>
@@ -38,7 +43,7 @@ export default function App() {
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/login" element={<GuestOnly><AuthPage initialMode="login" /></GuestOnly>} />
           <Route path="/register" element={<GuestOnly><AuthPage initialMode="register" /></GuestOnly>} />
-          <Route path="/internal/login" element={<GuestOnly><InternalLoginPage /></GuestOnly>} />
+          <Route path="/internal/login" element={<InternalLoginRoute />} />
           <Route path="/campaigns" element={<CampaignsPage />} />
           <Route path="/donate/:campaignId" element={<DonationPage />} />
           <Route path="/community" element={<CommunityPage />} />

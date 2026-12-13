@@ -60,7 +60,7 @@ export default function BeneficiaryProfilePage() {
     <BeneficiaryNotice>Your verification is managed by the Athar team. Updating your contact details does not change your verification status or any aid request decision.</BeneficiaryNotice>
     <div className="beneficiary-profile-layout">
       <aside className="ath-card ath-card-pad beneficiary-profile-summary-card">
-        <div className="beneficiary-profile-avatar"><UserRound size={25} /></div><h2>{profile.fullName}</h2><p>{profile.email}</p><StatusPill status={verificationPill} label={verificationLabel} />
+        <div className="beneficiary-profile-avatar overflow-hidden">{profile.photo ? <img src={profile.photo} alt="" className="h-full w-full object-cover" /> : <UserRound size={25} />}</div><h2>{profile.fullName}</h2><p>{profile.email}</p><StatusPill status={verificationPill} label={verificationLabel} />
         <div className="beneficiary-profile-summary-list"><span><MapPin size={14} />{profile.city || "City not provided"}</span><span><UserRound size={14} />Household of {profile.householdSize}</span><span><ShieldCheck size={14} />Member since {profile.joinedAt}</span></div>
         <div className="beneficiary-profile-privacy"><LockKeyhole size={14} /><p>Your contact, address, and household details are private to authorized Athar staff.</p></div>
       </aside>

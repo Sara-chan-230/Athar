@@ -1,4 +1,5 @@
 import { apiJson } from "../services/authService";
+import { publicStorageUrl } from "../services/apiClient";
 import type {
   DeliveryStatus,
   DistributorDistribution,
@@ -238,6 +239,7 @@ export async function fetchDistributorWorkspace(): Promise<DistributorWorkspace>
     profile: {
       name: text(user.name, "Distributor"),
       email: text(user.email),
+      photo: publicStorageUrl(text(user.avatar_path) || null),
       phone: text(user.phone),
       city: text(profileCity.name, text(userCity.name, "")),
       cityId: cityId === null || cityId === undefined ? null : numeric(cityId),

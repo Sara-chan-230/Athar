@@ -9,6 +9,7 @@ export type BeneficiaryVerificationStatus = "pending" | "approved" | "changes_re
 export interface BeneficiaryProfile {
   fullName: string;
   email: string;
+  photo?: string;
   phone: string;
   city: string;
   address: string;

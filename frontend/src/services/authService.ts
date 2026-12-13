@@ -67,6 +67,7 @@ export interface AuthUser {
   role: UserRole;
   city: string;
   phone?: string;
+  avatar_path?: string | null;
   status?: "active" | "suspended";
 }
 
@@ -140,6 +141,7 @@ function parseAuthUser(value: unknown): AuthUser | undefined {
     role,
     city: typeof user.city === "string" ? user.city : "",
     phone: typeof user.phone === "string" ? user.phone : undefined,
+    avatar_path: typeof user.avatar_path === "string" ? user.avatar_path : null,
     status:
       user.status === "suspended" || user.status === "disabled" || user.status === "inactive"
         ? "suspended"

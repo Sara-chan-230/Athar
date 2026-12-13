@@ -138,12 +138,20 @@
 
 .beneficiary-admin .beneficiary-kpi-top,
 .beneficiary-admin .beneficiary-panel-heading,
-.beneficiary-admin .beneficiary-panel-heading > div,
 .beneficiary-admin .beneficiary-distribution-card-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
+}
+
+.beneficiary-admin .beneficiary-panel-heading > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
 }
 
 .beneficiary-admin .beneficiary-kpi-icon,
@@ -167,13 +175,17 @@
 
 .beneficiary-admin .beneficiary-status-card {
   display: grid;
-  grid-template-columns: minmax(220px, .75fr) minmax(300px, 1fr) auto;
+  grid-template-columns: minmax(220px, .75fr) minmax(300px, 1fr);
   align-items: center;
   gap: 26px;
 }
 
+.beneficiary-admin .beneficiary-status-intro {
+  min-width: 0;
+}
+
 .beneficiary-admin .beneficiary-status-card .ath-section-header {
-  margin: 0 !important;
+  margin: 0 0 12px !important;
 }
 
 .beneficiary-admin .beneficiary-status-card .ath-section-header h2 {
@@ -2189,11 +2201,6 @@
     grid-template-columns: minmax(200px, .8fr) minmax(280px, 1fr);
   }
 
-  .beneficiary-admin .beneficiary-status-card > .beneficiary-inline-link {
-    grid-column: 2;
-    justify-self: end;
-  }
-
   .beneficiary-admin .beneficiary-kpis {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -2272,11 +2279,6 @@
   .beneficiary-admin .beneficiary-status-card {
     grid-template-columns: minmax(0, 1fr);
     gap: 15px;
-  }
-
-  .beneficiary-admin .beneficiary-status-card > .beneficiary-inline-link {
-    grid-column: auto;
-    justify-self: start;
   }
 
   .beneficiary-admin .beneficiary-status-row {

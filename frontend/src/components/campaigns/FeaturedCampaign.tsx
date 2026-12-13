@@ -1,5 +1,6 @@
 import { ArrowUpRight, MapPin } from "lucide-react";
 import type { AtlasCampaign } from "../../services/atlasService";
+import { useAuthUser } from "../../hooks/useAuthUser";
 
 interface FeaturedCampaignProps {
   campaign: AtlasCampaign;
@@ -11,6 +12,7 @@ export default function FeaturedCampaign({
   onSelect,
 }: FeaturedCampaignProps) {
   const isDonation = campaign.type === "donation";
+  const isBeneficiary = useAuthUser()?.role === "beneficiary";
 
   return (
     <section
@@ -86,16 +88,26 @@ export default function FeaturedCampaign({
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={() => onSelect(campaign)}
-              className="mt-7 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3.5 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105"
-            >
-              <span>
-                {isDonation ? "Support this campaign" : "Explore volunteering details"}
-              </span>
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </button>
+            {isBeneficiary && isDonation ? (
+              <p
+                role="note"
+                className="mt-7 rounded-2xl border border-[#FF6B4A]/25 bg-white px-5 py-4 text-sm leading-relaxed text-[#5d5780]"
+              >
+                Beneficiary accounts cannot donate to campaigns, but you can still explore
+                this campaign and its progress.
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => onSelect(campaign)}
+                className="mt-7 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3.5 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105"
+              >
+                <span>
+                  {isDonation ? "Support this campaign" : "Explore volunteering details"}
+                </span>
+                <ArrowUpRight size={16} aria-hidden="true" />
+              </button>
+            )}
           </div>
         </div>
       </div>

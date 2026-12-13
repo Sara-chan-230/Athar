@@ -12,11 +12,13 @@ export type CommunityPostStatus = "published" | "draft";
 export interface CommunityAuthor {
   name: string;
   role: string;
+  avatar?: string;
 }
 
 export interface CommunityCommentItem {
   id: string;
   author: string;
+  avatar?: string;
   content: string;
   createdAt?: string;
 }

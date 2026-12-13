@@ -10,6 +10,7 @@ import AtharLogo from "../components/ui/AtharLogo";
 import { PageLoader } from "../components/ui/LoadingSpinner";
 import { usePageEnter } from "../admin/hooks/motion";
 import { useHelper } from "./HelperStore";
+import { publicStorageUrl } from "../services/apiClient";
 
 type IconType = typeof Gauge;
 interface HelperNavItem { label: string; path: string; icon: IconType; exact?: boolean }
@@ -98,6 +99,7 @@ export default function HelperShell({ children }: { children: ReactNode }) {
     profile, donations, campaigns, participations, notifications, isLoading, loadError,
     markNotificationRead, markAllNotificationsRead, notify,
   } = useHelper();
+  const profileImage = publicStorageUrl(profile.photo);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -195,10 +197,10 @@ export default function HelperShell({ children }: { children: ReactNode }) {
     {mobileOpen && <div className="ath-drawer-backdrop" style={{ zIndex: 90 }} onClick={() => setMobileOpen(false)} aria-hidden="true" />}
     <aside className={`ath-sidebar${mobileOpen ? " is-mobile-open" : ""}`}>
       <div className="ath-brand">
-        <div className="ath-brand-lockup">
+        <Link to="/" className="ath-brand-lockup text-inherit no-underline hover:text-inherit" aria-label="Athar home" title="Go to home" onClick={() => setMobileOpen(false)}>
           <span className="ath-brand-mark"><AtharLogo size={24} variant="light" /></span>
           <div className="ath-brand-text"><div className="ath-brand-name">Athar</div><div className="ath-brand-sub">Impact Control</div></div>
-        </div>
+        </Link>
         {mobileOpen && <button type="button" className="md:hidden" onClick={() => setMobileOpen(false)} aria-label="Close navigation menu"><X size={15} /></button>}
       </div>
       <button type="button" onClick={() => setCollapsed((value) => !value)} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title={collapsed ? "Expand sidebar" : "Collapse sidebar"} className="ath-sidebar-collapse hidden md:grid">
@@ -206,7 +208,7 @@ export default function HelperShell({ children }: { children: ReactNode }) {
       </button>
       {GROUPS.map((group) => <NavGroup key={group.label} group={group} activePath={location.pathname} collapsed={collapsed && !mobileOpen} onNavigate={() => setMobileOpen(false)} />)}
       <div className="ath-sidebar-foot">
-        <div className="ath-admin-card"><span className="ath-avatar">{initials(profile.fullName)}</span><div style={{ minWidth: 0 }}><div className="helper-sidebar-name">{profile.fullName}</div><div className="helper-sidebar-role">Helper account</div></div></div>
+        <div className="ath-admin-card"><span className="ath-avatar overflow-hidden">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : initials(profile.fullName)}</span><div style={{ minWidth: 0 }}><div className="helper-sidebar-name">{profile.fullName}</div><div className="helper-sidebar-role">Helper account</div></div></div>
         <button type="button" onClick={logout} title={collapsed ? "Sign out" : undefined} className="ath-nav-item helper-logout"><LogOut size={15} aria-hidden="true" /><span>Sign out</span></button>
       </div>
     </aside>
@@ -243,9 +245,12 @@ export default function HelperShell({ children }: { children: ReactNode }) {
           </div>}
         </div>
         <div ref={profileRef} className="helper-popover-anchor">
-          <button type="button" className="ath-avatar helper-topbar-avatar" aria-label="Helper profile menu" aria-expanded={profileOpen} onClick={() => { setProfileOpen((value) => !value); setNotificationsOpen(false); }}>{initials(profile.fullName)}<ChevronDown size={12} /></button>
+          <button type="button" className="flex h-10 items-center gap-1 rounded-xl border border-[#5b4bdb]/15 bg-white p-1 text-[#5b4bdb] shadow-sm transition hover:border-[#5b4bdb]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b4bdb]/40" aria-label="Helper profile menu" aria-expanded={profileOpen} aria-haspopup="menu" onClick={() => { setProfileOpen((value) => !value); setNotificationsOpen(false); }}>
+            <span className="grid size-7 shrink-0 place-items-center overflow-hidden rounded-lg bg-[#5b4bdb] text-xs font-semibold text-white">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : initials(profile.fullName)}</span>
+            <ChevronDown size={14} className="mr-1 text-[#716d86]" aria-hidden="true" />
+          </button>
           {profileOpen && <div className="ath-popover helper-profile-popover">
-            <div className="helper-profile-summary"><span className="ath-profile-avatar">{initials(profile.fullName)}</span><span><strong>{profile.fullName}</strong><small>{profile.email}</small></span></div>
+            <div className="helper-profile-summary"><span className="ath-profile-avatar overflow-hidden">{profileImage ? <img src={profileImage} alt="" className="h-full w-full object-cover" /> : initials(profile.fullName)}</span><span><strong>{profile.fullName}</strong><small>{profile.email}</small></span></div>
             <Link to="/helper/profile" onClick={() => setProfileOpen(false)}><UserRound size={14} /> My Profile</Link>
             <Link to="/helper/settings" onClick={() => setProfileOpen(false)}><Settings size={14} /> Settings</Link>
             <button type="button" onClick={logout}><LogOut size={14} /> Sign out</button>
