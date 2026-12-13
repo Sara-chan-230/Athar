@@ -13,9 +13,12 @@ class DistributionService
     public function forDistributor(User $user)
     {
         $profile = $user->distributorProfile;
+        if (! $profile) {
+            abort(403, 'A distributor profile is required.');
+        }
 
         return Distribution::query()
-            ->when($profile, fn ($query) => $query->where('distributor_id', $profile->id))
+            ->where('distributor_id', $profile->id)
             ->with(['items', 'statusHistories', 'proofs', 'validation', 'issues'])
             ->latest('scheduled_at')
             ->get();
@@ -23,6 +26,10 @@ class DistributionService
 
     public function transition(Distribution $distribution, User $actor, array $data): Distribution
     {
+        if (! $actor->distributorProfile ||
+            $distribution->distributor_id !== $actor->distributorProfile->id) {
+            abort(403, 'This distribution is not assigned to your account.');
+        }
         $allowed = [
             'accepted',
             'picked_up',
@@ -32,6 +39,17 @@ class DistributionService
         ];
         if (! in_array($data['status'], $allowed, true)) {
             abort(403, 'Distributors cannot validate or complete final delivery.');
+        }
+        $previousStatus = $distribution->status;
+        $validTransitions = [
+            'assigned' => ['accepted'],
+            'accepted' => ['picked_up'],
+            'picked_up' => ['in_progress'],
+            'in_progress' => ['delivered', 'issue'],
+            'issue' => ['in_progress'],
+        ];
+        if (! in_array($data['status'], $validTransitions[$previousStatus] ?? [], true)) {
+            abort(422, "Invalid delivery transition from {$previousStatus}.");
         }
 
         return DB::transaction(function () use ($distribution, $actor, $data): Distribution {
@@ -61,6 +79,13 @@ class DistributionService
 
     public function uploadProof(Distribution $distribution, User $actor, array $data): void
     {
+        if (! $actor->distributorProfile ||
+            $distribution->distributor_id !== $actor->distributorProfile->id) {
+            abort(403, 'This distribution is not assigned to your account.');
+        }
+        if (! in_array($distribution->status, ['in_progress', 'delivered'], true)) {
+            abort(422, 'Proof can only be submitted after pickup and during or after delivery.');
+        }
         $file = $data['proof'];
         $path = $file->store('distribution-proofs', 'local');
         $distribution->proofs()->create([
@@ -76,6 +101,10 @@ class DistributionService
 
     public function reportIssue(Distribution $distribution, User $actor, array $data): DistributionIssue
     {
+        if (! $actor->distributorProfile ||
+            $distribution->distributor_id !== $actor->distributorProfile->id) {
+            abort(403, 'This distribution is not assigned to your account.');
+        }
         $distribution->update(['status' => 'issue']);
 
         return $distribution->issues()->create([

@@ -61,6 +61,10 @@ class AidService
 
     public function respond(AidRequest $aidRequest, User $user, array $data)
     {
+        if (! $user->beneficiaryProfile ||
+            $aidRequest->beneficiary_profile_id !== $user->beneficiaryProfile->id) {
+            abort(403, 'This aid request does not belong to your account.');
+        }
         if ($aidRequest->status !== 'need_info') {
             abort(422, 'This request is not waiting for additional information.');
         }
@@ -95,6 +99,17 @@ class AidService
     public function review(AidRequest $aidRequest, User $admin, array $data): AidRequest
     {
         $previous = $aidRequest->status;
+        $validTransitions = [
+            'pending' => ['in_review', 'approved', 'rejected'],
+            'in_review' => ['need_info', 'approved', 'rejected'],
+            'need_info' => ['in_review', 'approved', 'rejected'],
+            'approved' => ['fulfilled'],
+            'rejected' => [],
+            'fulfilled' => [],
+        ];
+        if (! in_array($data['status'], $validTransitions[$previous] ?? [], true)) {
+            abort(422, "Invalid aid request transition from {$previous}.");
+        }
         $aidRequest->update([
             'status' => $data['status'],
             'assigned_admin_id' => $admin->id,

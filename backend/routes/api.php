@@ -14,11 +14,11 @@ use App\Http\Controllers\VolunteerController;
 use App\Models\Distribution;
 use Illuminate\Support\Facades\Route;
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/internal/login', [AuthController::class, 'internalLogin']);
-Route::post('/password/forgot', [AuthController::class, 'passwordReset']);
-Route::post('/password/reset', [AuthController::class, 'passwordReset']);
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1');
+Route::post('/internal/login', [AuthController::class, 'internalLogin'])->middleware('throttle:5,1');
+Route::post('/password/forgot', [AuthController::class, 'passwordReset'])->middleware('throttle:3,1');
+Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 Route::post('/contact', [ContactController::class, 'store']);
 
 Route::middleware('auth')->group(function (): void {
@@ -26,16 +26,25 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
-    Route::put('/profile/helper', [ProfileController::class, 'updateHelper']);
-    Route::put('/profile/volunteer', [ProfileController::class, 'submitVolunteer']);
-    Route::put('/profile/beneficiary', [ProfileController::class, 'updateBeneficiary']);
-    Route::put('/profile/distributor', [ProfileController::class, 'updateDistributor']);
-    Route::post('/profile/volunteer/certificates', [ProfileController::class, 'uploadVolunteerCertificate']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllRead']);
     Route::get('/aid-documents/{document}/download', [AidRequestController::class, 'downloadDocument']);
+});
+
+Route::middleware(['auth', 'role:helper'])->group(function (): void {
+    Route::put('/profile/helper', [ProfileController::class, 'updateHelper']);
+    Route::put('/profile/volunteer', [ProfileController::class, 'submitVolunteer']);
+    Route::post('/profile/volunteer/certificates', [ProfileController::class, 'uploadVolunteerCertificate']);
+});
+
+Route::middleware(['auth', 'role:beneficiary'])->group(function (): void {
+    Route::put('/profile/beneficiary', [ProfileController::class, 'updateBeneficiary']);
+});
+
+Route::middleware(['auth', 'role:distributor'])->group(function (): void {
+    Route::put('/profile/distributor', [ProfileController::class, 'updateDistributor']);
 });
 
 Route::get('/campaigns', [CampaignController::class, 'index']);

@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['role' => EnsureRole::class]);
+        $middleware->statefulApi();
         $middleware->appendToGroup('api', StartSession::class);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
