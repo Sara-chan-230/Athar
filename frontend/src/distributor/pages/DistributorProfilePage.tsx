@@ -1,11 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Save, ShieldCheck } from "lucide-react";
 import { SectionHeader } from "../../admin/components/ui/primitives";
 import { useDistributor } from "../DistributorStore";
 
 export default function DistributorProfilePage() {
-  const { profile, updateProfile, toast } = useDistributor();
+  const { profile, cities, updateProfile } = useDistributor();
   const [form, setForm] = useState(profile);
+
+  useEffect(() => setForm(profile), [profile]);
 
   return (
     <div>
@@ -15,8 +17,7 @@ export default function DistributorProfilePage() {
           <form
             onSubmit={(event) => {
               event.preventDefault();
-              updateProfile(form);
-              toast("success", "Profile updated", "Your permitted contact details were saved locally.");
+              void updateProfile(form);
             }}
             style={{ display: "grid", gap: 14 }}
           >
@@ -29,7 +30,22 @@ export default function DistributorProfilePage() {
               <div className="ath-field"><label className="ath-label">Phone</label><input className="ath-input" value={form.phone} onChange={(event) => setForm({ ...form, phone: event.target.value })} /></div>
             </div>
             <div className="ath-form-grid">
-              <div className="ath-field"><label className="ath-label">City</label><input className="ath-input" value={form.city} onChange={(event) => setForm({ ...form, city: event.target.value })} /></div>
+              <div className="ath-field">
+                <label className="ath-label" htmlFor="distributor-city">City</label>
+                <select
+                  id="distributor-city"
+                  className="ath-select"
+                  value={form.cityId ?? ""}
+                  onChange={(event) => {
+                    const cityId = event.target.value ? Number(event.target.value) : null;
+                    const city = cities.find((item) => item.id === cityId);
+                    setForm({ ...form, cityId, city: city?.name ?? "" });
+                  }}
+                >
+                  <option value="">Select a city</option>
+                  {cities.map((city) => <option key={city.id} value={city.id}>{city.name}</option>)}
+                </select>
+              </div>
               <div className="ath-field"><label className="ath-label">Assigned Vehicle</label><input className="ath-input" value={form.vehicle} disabled /></div>
             </div>
             <div className="ath-field"><label className="ath-label">Address</label><input className="ath-input" value={form.address} onChange={(event) => setForm({ ...form, address: event.target.value })} /></div>

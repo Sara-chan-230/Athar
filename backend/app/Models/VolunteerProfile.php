@@ -34,6 +34,11 @@ class VolunteerProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
     public function skills(): BelongsToMany
     {
         return $this->belongsToMany(Skill::class, 'volunteer_skill')->withTimestamps();

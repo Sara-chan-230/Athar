@@ -8,6 +8,7 @@ import {
   markDistributorNotificationRead,
   reportDistributionIssue,
   saveDeliveredItems,
+  saveDeliveredQuantity as persistDeliveredQuantity,
   saveDistributorNotificationPreferences,
   submitDeliveryProof,
   transitionDistribution,
@@ -15,7 +16,6 @@ import {
   type DistributorNotificationPreferences,
 } from "./distributorApi";
 import type {
-  DeliveryStatus,
   DistributorDistribution,
   DistributorNotification,
   DistributorProfile,
@@ -31,10 +31,11 @@ interface DistributorStoreValue {
   updateProfile: (patch: Partial<DistributorProfile>) => Promise<void>;
   updateStatus: (id: string, status: "accepted" | "picked_up" | "in_progress" | "delivered", note?: string) => Promise<void>;
   updateDeliveredQuantity: (id: string, itemId: string, delivered: number) => void;
+  saveDeliveredQuantity: (id: string, itemId: string, delivered: number) => Promise<void>;
   confirmDelivery: (id: string, note: string, proof: File) => Promise<void>;
   reportIssue: (id: string, issue: string) => Promise<void>;
   updateNotificationPreferences: (preferences: DistributorNotificationPreferences) => Promise<void>;
-  updatePassword: (currentPassword: string, password: string) => Promise<void>;
+  updatePassword: (currentPassword: string, password: string) => Promise<boolean>;
   fetchProofUrl: (distributionId: string, proofId: string) => Promise<string>;
   markNotificationRead: (id: string) => Promise<void>;
   markAllNotificationsRead: () => Promise<void>;
@@ -120,13 +121,15 @@ export function DistributorProvider({ children }: { children: ReactNode }) {
     successTitle: string,
     operation: () => Promise<void>,
     successMessage?: string,
-  ) => {
+  ): Promise<boolean> => {
     try {
       await operation();
       await refresh();
       toast("success", successTitle, successMessage);
+      return true;
     } catch (error) {
       toast("error", "Action failed", errorMessage(error));
+      return false;
     }
   }, [refresh, toast]);
 
@@ -170,6 +173,9 @@ export function DistributorProvider({ children }: { children: ReactNode }) {
           : distribution,
       ));
     },
+    saveDeliveredQuantity: async (id, itemId, delivered) => {
+      await perform("Quantity saved", () => persistDeliveredQuantity(id, itemId, delivered));
+    },
     confirmDelivery: async (id, note, proof) => {
       const distribution = distributions.find((item) => item.id === id);
       if (!distribution) {
@@ -188,7 +194,7 @@ export function DistributorProvider({ children }: { children: ReactNode }) {
       await perform("Preferences saved", () => saveDistributorNotificationPreferences(preferences));
     },
     updatePassword: async (currentPassword, password) => {
-      await perform("Password updated", () => changeDistributorPassword(currentPassword, password));
+      return perform("Password updated", () => changeDistributorPassword(currentPassword, password));
     },
     fetchProofUrl: fetchDistributionProof,
     markNotificationRead: async (id) => {

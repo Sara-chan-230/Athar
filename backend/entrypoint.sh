@@ -23,6 +23,7 @@ fi
 
 # Run migrations
 php artisan migrate --force
+php artisan storage:link --force
 
 # Fix permissions
 chown -R www-data:www-data /var/www/html/storage /var/www/html/bootstrap/cache

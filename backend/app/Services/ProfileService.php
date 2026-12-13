@@ -45,6 +45,7 @@ class ProfileService
             'name' => $data['name'] ?? $user->name,
             'email' => $data['email'] ?? $user->email,
             'phone' => $data['phone'] ?? $user->phone,
+            'city_id' => array_key_exists('city_id', $data) ? $data['city_id'] : $user->city_id,
         ]);
 
         return $user->refresh();
@@ -121,17 +122,24 @@ class ProfileService
 
     public function updateDistributor(User $user, array $data): DistributorProfile
     {
-        $profile = $user->distributorProfile()->firstOrCreate(
-            ['user_id' => $user->id],
-            ['employee_id' => 'ATH-DIS-'.str_pad((string) $user->id, 4, '0', STR_PAD_LEFT)],
-        );
-        $profile->update([
-            'city_id' => $data['city_id'] ?? $profile->city_id,
-            'vehicle' => $data['vehicle'] ?? $profile->vehicle,
-            'address' => $data['address'] ?? $profile->address,
-        ]);
+        return DB::transaction(function () use ($user, $data): DistributorProfile {
+            $user->update([
+                'name' => $data['name'] ?? $user->name,
+                'email' => $data['email'] ?? $user->email,
+                'phone' => $data['phone'] ?? $user->phone,
+            ]);
+            $profile = $user->distributorProfile()->firstOrCreate(
+                ['user_id' => $user->id],
+                ['employee_id' => 'ATH-DIS-'.str_pad((string) $user->id, 4, '0', STR_PAD_LEFT)],
+            );
+            $profile->update([
+                'city_id' => array_key_exists('city_id', $data) ? $data['city_id'] : $profile->city_id,
+                'vehicle' => $data['vehicle'] ?? $profile->vehicle,
+                'address' => array_key_exists('address', $data) ? $data['address'] : $profile->address,
+            ]);
 
-        return $profile->refresh();
+            return $profile->refresh()->load('city');
+        });
     }
 
     public function updateDistributorPreferences(User $user, array $data): array

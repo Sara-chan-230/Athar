@@ -41,6 +41,8 @@ services:
       SANCTUM_STATEFUL_DOMAINS: localhost:5173,127.0.0.1:5173,localhost:8000,127.0.0.1:8000
     volumes:
       - backend_state:/var/www/html/storage/app/docker
+      - backend_public_storage:/var/www/html/storage/app/public
+      - backend_private_storage:/var/www/html/storage/app/private
     depends_on:
       db:
         condition: service_healthy
@@ -71,3 +73,5 @@ networks:
 volumes:
   db_data:
   backend_state:
+  backend_public_storage:
+  backend_private_storage:

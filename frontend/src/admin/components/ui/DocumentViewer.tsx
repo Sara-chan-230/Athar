@@ -21,6 +21,7 @@ export interface ViewableDocument {
   size?: string;
   verified: boolean;
   previewUrl?: string;
+  fileUrl?: string;
   notes: string;
 }
 
@@ -63,6 +64,15 @@ export default function DocumentViewer({
   const doc = documents[index] ?? documents[0];
 
   const handleDownloadMock = () => {
+    if (doc.fileUrl) {
+      const link = document.createElement("a");
+      link.href = doc.fileUrl;
+      link.download = doc.name;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      return;
+    }
     const content = [
       `ATHAR SUPPORTING DOCUMENT (PROTOTYPE PREVIEW)`,
       `File Name: ${doc.name}`,
@@ -207,7 +217,13 @@ export default function DocumentViewer({
               width: "100%",
             }}
           >
-            {doc.format === "image" && doc.previewUrl ? (
+            {doc.format === "pdf" && doc.fileUrl ? (
+              <iframe
+                src={doc.fileUrl}
+                title={doc.name}
+                style={{ width: "100%", height: "48vh", border: 0, borderRadius: 10, background: "#fff" }}
+              />
+            ) : doc.format === "image" && doc.fileUrl ? (
               <div
                 style={{
                   borderRadius: 14,
@@ -218,7 +234,7 @@ export default function DocumentViewer({
                 }}
               >
                 <img
-                  src={doc.previewUrl}
+                  src={doc.fileUrl}
                   alt={doc.name}
                   style={{ width: "100%", height: "auto", maxHeight: "44vh", objectFit: "cover", borderRadius: 10 }}
                 />

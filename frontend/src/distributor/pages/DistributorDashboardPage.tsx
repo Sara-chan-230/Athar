@@ -6,15 +6,17 @@ import { useDistributor } from "../DistributorStore";
 
 export default function DistributorDashboardPage() {
   const navigate = useNavigate();
-  const { profile, distributions } = useDistributor();
+  const { loading, profile, distributions } = useDistributor();
   const stats = useMemo(() => ({
     assigned: distributions.length,
-    pickup: distributions.filter((item) => item.status === "awaiting_pickup" || item.status === "assigned").length,
+    pickup: distributions.filter((item) => item.status === "awaiting_pickup" || item.status === "accepted").length,
     progress: distributions.filter((item) => item.status === "picked_up" || item.status === "in_progress").length,
     completed: distributions.filter((item) => item.status === "completed").length,
   }), [distributions]);
-  const next = distributions.find((item) => item.status === "awaiting_pickup") ?? distributions[0];
-  const active = distributions.filter((item) => item.status !== "completed");
+  const next = [...distributions]
+    .filter((item) => item.status !== "completed" && item.status !== "cancelled")
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))[0];
+  const active = distributions.filter((item) => item.status !== "completed" && item.status !== "cancelled");
 
   return (
     <div>
@@ -23,7 +25,7 @@ export default function DistributorDashboardPage() {
         title={`Good morning, ${profile.name.split(" ")[0]}.`}
         description={`${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · Here is today's delivery schedule.`}
         actions={
-          <span className="distributor-status"><span /> Active distributor</span>
+          <span className={`distributor-status${profile.status === "inactive" ? " is-inactive" : ""}`}><span /> {profile.status === "active" ? "Active distributor" : "Inactive distributor"}</span>
         }
       />
 
@@ -43,6 +45,11 @@ export default function DistributorDashboardPage() {
           </article>
         ))}
       </div>
+
+      {loading && <div className="ath-card ath-card-flat" style={{ padding: 20 }}>Loading your delivery workspace…</div>}
+      {!loading && distributions.length === 0 && (
+        <div className="ath-card ath-card-flat" style={{ padding: 24, marginBottom: 18 }}>No distributions are currently assigned to your account.</div>
+      )}
 
       {next && (
         <section className="distributor-priority" data-enter>

@@ -37,6 +37,7 @@ export interface Campaign {
   volunteersNeeded: number;
   imagePath: string;
   imageAlt: string;
+  videoPath?: string | null;
   showOnMap: boolean;
   mapX: number;
   mapZ: number;

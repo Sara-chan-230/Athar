@@ -54,6 +54,8 @@ function parseStatus(status: unknown): DeliveryStatus {
     case "pending":
     case "assigned":
       return "awaiting_pickup";
+    case "preparing":
+      return "accepted";
     case "accepted":
     case "picked_up":
     case "in_progress":
@@ -62,6 +64,12 @@ function parseStatus(status: unknown): DeliveryStatus {
     case "completed":
     case "issue":
       return status;
+    case "in_transit":
+      return "in_progress";
+    case "verified":
+      return "completed";
+    case "cancelled":
+      return "cancelled";
     default:
       throw new Error(`Unsupported distribution status received from the server: ${String(status)}.`);
   }
@@ -128,6 +136,7 @@ function mapDistribution(row: JsonRecord): DistributorDistribution {
     awaiting_validation: 92,
     completed: 100,
     issue: 65,
+    cancelled: 0,
   };
 
   return {
@@ -191,13 +200,14 @@ async function responseJson(response: Response): Promise<unknown> {
 
 async function request(path: string, init?: RequestInit): Promise<unknown> {
   const response = await apiJson(path, init);
-  const data = record(await responseJson(response));
+  const data = await responseJson(response);
   if (!response.ok) {
-    const validationErrors = record(data.errors);
+    const errorData = record(data);
+    const validationErrors = record(errorData.errors);
     const firstError = Object.values(validationErrors).flatMap((value) =>
       Array.isArray(value) ? value : [],
     )[0];
-    throw new Error(text(firstError, text(data.message, `Request failed (${response.status}).`)));
+    throw new Error(text(firstError, text(errorData.message, `Request failed (${response.status}).`)));
   }
   return data;
 }
@@ -222,6 +232,7 @@ export async function fetchDistributorWorkspace(): Promise<DistributorWorkspace>
   const profileCity = record(distributorProfile.city);
   const userCity = record(user.city);
   const preferences = record(user.notification_preferences);
+  const cityId = distributorProfile.city_id ?? user.city_id;
 
   return {
     profile: {
@@ -229,9 +240,7 @@ export async function fetchDistributorWorkspace(): Promise<DistributorWorkspace>
       email: text(user.email),
       phone: text(user.phone),
       city: text(profileCity.name, text(userCity.name, "")),
-      cityId: distributorProfile.city_id === null || distributorProfile.city_id === undefined
-        ? null
-        : numeric(distributorProfile.city_id),
+      cityId: cityId === null || cityId === undefined ? null : numeric(cityId),
       address: text(distributorProfile.address),
       employeeId: text(distributorProfile.employee_id),
       vehicle: text(distributorProfile.vehicle),
@@ -253,12 +262,10 @@ export async function fetchDistributorWorkspace(): Promise<DistributorWorkspace>
 }
 
 export async function updateDistributorProfile(profile: DistributorProfile): Promise<void> {
-  await sendJson("/api/profile", "PATCH", {
+  await sendJson("/api/profile/distributor", "PUT", {
     name: profile.name,
     email: profile.email,
     phone: profile.phone,
-  });
-  await sendJson("/api/profile/distributor", "PUT", {
     city_id: profile.cityId,
     address: profile.address,
     vehicle: profile.vehicle,
@@ -278,6 +285,16 @@ export async function saveDeliveredItems(
 ): Promise<void> {
   await sendJson(`/api/distributor/distributions/${encodeURIComponent(id)}/items`, "PATCH", {
     items: items.map((item) => ({ id: Number(item.id), delivered_quantity: item.delivered })),
+  });
+}
+
+export async function saveDeliveredQuantity(
+  distributionId: string,
+  itemId: string,
+  delivered: number,
+): Promise<void> {
+  await sendJson(`/api/distributor/distributions/${encodeURIComponent(distributionId)}/items`, "PATCH", {
+    items: [{ id: Number(itemId), delivered_quantity: delivered }],
   });
 }
 

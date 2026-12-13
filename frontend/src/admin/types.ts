@@ -67,8 +67,35 @@ export interface AdminCampaign {
   coverVideo?: string;
   isFeatured?: boolean;
   volunteerRequirements?: string;
+  volunteersNeeded?: number;
+  volunteerMinimumAge?: number;
+  volunteerMinimumIntervalDays?: number;
+  volunteerRequiresApproval?: boolean;
   events: CampaignEvent[];
 }
+
+export interface CampaignMediaFiles {
+  coverImageFile?: File;
+  coverVideoFile?: File;
+}
+
+export interface CreateDraftCampaignInput extends CampaignMediaFiles {
+  title: string;
+  kind: AdminCampaign["kind"];
+  city: string;
+  category: string;
+  goalAmount: number;
+  description: string;
+  volunteerRequirements?: string;
+  volunteersNeeded?: number;
+  volunteerMinimumAge?: number;
+  volunteerMinimumIntervalDays?: number;
+  volunteerRequiresApproval?: boolean;
+  coverImage?: string;
+  coverVideo?: string;
+}
+
+export type AdminCampaignPatch = Partial<AdminCampaign> & CampaignMediaFiles;
 
 export type DonationMethod = "card" | "bank" | "cash" | "wallet" | "demo";
 export type DonationStatus = "completed" | "pending" | "refunded" | "failed" | "demo";
@@ -95,6 +122,16 @@ export interface DonationRecord {
   receiptIssued: boolean;
   refundedAt?: string;
   refundReason?: string;
+}
+
+export interface DonationStats {
+  completedVolume: number;
+  completedCount: number;
+  receiptsReady: number;
+  pendingCount: number;
+  refundedCount: number;
+  demoCount: number;
+  demoVolume: number;
 }
 
 export type AidStatus =
@@ -204,6 +241,10 @@ export interface Distribution {
   plannedFor: string;
   note?: string;
   deliveryConfirmation?: string;
+  proofId?: string;
+  proofName?: string;
+  proofMimeType?: string;
+  proofUploadedAt?: string;
   reportedProblem?: string;
   timeline: DistributionTimelineEntry[];
 }

@@ -10,13 +10,16 @@ import {
 import type {
   ActivityItem,
   AdminCampaign,
+  AdminCampaignPatch,
   AdminNotification,
   AdminUser,
   AidStatus,
   AttendanceState,
   CampaignAction,
   CommunityPost,
+  CreateDraftCampaignInput,
   DistributionStatus,
+  DonationStats,
   MediaType,
   PostStatus,
   Toast,
@@ -60,6 +63,7 @@ export const DEFAULT_PLATFORM_SETTINGS: PlatformSettings = {
 interface AdminState {
   campaigns: AdminCampaign[];
   donations: import("../types").DonationRecord[];
+  donationStats: DonationStats;
   aidRequests: import("../types").AidRequest[];
   distributions: import("../types").Distribution[];
   volunteerProfiles: import("../types").VolunteerProfileReview[];
@@ -75,12 +79,8 @@ interface AdminState {
 
 export interface AdminActions {
   runCampaignAction: (id: string, action: CampaignAction, options?: { note?: string }) => Promise<boolean>;
-  createDraftCampaign: (input: {
-    title: string; kind: AdminCampaign["kind"]; city: string; category: string;
-    goalAmount: number; description: string; volunteerRequirements?: string;
-    coverImage?: string; coverVideo?: string;
-  }) => Promise<string | null>;
-  editCampaign: (id: string, patch: Partial<AdminCampaign>) => Promise<void>;
+  createDraftCampaign: (input: CreateDraftCampaignInput) => Promise<string | null>;
+  editCampaign: (id: string, patch: AdminCampaignPatch) => Promise<void>;
   createSession: (input: {
     campaignId: string; title: string; date: string; location: string; capacity: number;
   }) => Promise<void>;
@@ -127,6 +127,15 @@ interface StoreValue {
 const emptyState: AdminState = {
   campaigns: [],
   donations: [],
+  donationStats: {
+    completedVolume: 0,
+    completedCount: 0,
+    receiptsReady: 0,
+    pendingCount: 0,
+    refundedCount: 0,
+    demoCount: 0,
+    demoVolume: 0,
+  },
   aidRequests: [],
   distributions: [],
   volunteerProfiles: [],

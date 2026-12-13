@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   Archive,
   Calendar,
@@ -34,6 +34,7 @@ import {
 import ConfirmDialog, { type ConfirmRequest } from "../components/ui/ConfirmDialog";
 import Drawer from "../components/ui/Drawer";
 import { useSectionReveal } from "../hooks/motion";
+import { fetchPlatformMeta } from "../../services/apiClient";
 
 const STATUS_TABS: Array<{ key: "all" | CampaignStatus; label: string }> = [
   { key: "all", label: "All" },
@@ -46,6 +47,7 @@ const STATUS_TABS: Array<{ key: "all" | CampaignStatus; label: string }> = [
 
 export default function CampaignsAdminPage() {
   const { state, actions } = useAdmin();
+  const { toast } = actions;
   const rootRef = useRef<HTMLDivElement>(null);
   useSectionReveal(rootRef, { stagger: 0.05 });
 
@@ -67,6 +69,44 @@ export default function CampaignsAdminPage() {
   const [formReqs, setFormReqs] = useState("Minimum age 18 · Weekend commitment.");
   const [formCoverImage, setFormCoverImage] = useState("");
   const [formCoverVideo, setFormCoverVideo] = useState("");
+  const [formCoverImageFile, setFormCoverImageFile] = useState<File>();
+  const [formCoverVideoFile, setFormCoverVideoFile] = useState<File>();
+  const [campaignCategories, setCampaignCategories] = useState<Array<{ id: number; name: string }>>([]);
+  const [formVolunteersNeeded, setFormVolunteersNeeded] = useState("15");
+  const [formMinimumAge, setFormMinimumAge] = useState("18");
+  const [formMinimumInterval, setFormMinimumInterval] = useState("7");
+  const [formRequiresApproval, setFormRequiresApproval] = useState(true);
+
+  useEffect(() => {
+    const previewUrls = [formCoverImage, formCoverVideo].filter((value) => value.startsWith("blob:"));
+    return () => previewUrls.forEach((value) => URL.revokeObjectURL(value));
+  }, [formCoverImage, formCoverVideo]);
+
+  useEffect(() => {
+    let active = true;
+    void fetchPlatformMeta()
+      .then((meta) => {
+        if (!active) return;
+        setCampaignCategories(meta.campaign_categories);
+        setFormCategory((current) =>
+          meta.campaign_categories.some((category) => category.name === current)
+            ? current
+            : meta.campaign_categories[0]?.name ?? "",
+        );
+      })
+      .catch((error: unknown) => {
+        if (active) {
+          toast(
+            "error",
+            "Could not load campaign categories",
+            error instanceof Error ? error.message : "The campaign categories could not be loaded.",
+          );
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [toast]);
 
   // Session creation form inside drawer
   const [sesTitle, setSesTitle] = useState("");
@@ -152,12 +192,22 @@ export default function CampaignsAdminPage() {
     setFormTitle("");
     setFormKind("financial");
     setFormCity("Marrakech");
-    setFormCategory("Emergency Relief");
+    setFormCategory(
+      campaignCategories.find((category) => category.name === "Emergency Relief")?.name ??
+      campaignCategories[0]?.name ??
+      "",
+    );
     setFormGoal("30000");
     setFormDesc("");
     setFormReqs("Minimum age 18 · Moroccan residency.");
+    setFormVolunteersNeeded("15");
+    setFormMinimumAge("18");
+    setFormMinimumInterval("7");
+    setFormRequiresApproval(true);
     setFormCoverImage("");
     setFormCoverVideo("");
+    setFormCoverImageFile(undefined);
+    setFormCoverVideoFile(undefined);
     setCreateOpen(true);
   };
 
@@ -170,17 +220,15 @@ export default function CampaignsAdminPage() {
     setFormGoal(String(c.goalAmount));
     setFormDesc(c.description);
     setFormReqs(c.volunteerRequirements ?? "");
+    setFormVolunteersNeeded(String(c.volunteersNeeded ?? 15));
+    setFormMinimumAge(String(c.volunteerMinimumAge ?? 18));
+    setFormMinimumInterval(String(c.volunteerMinimumIntervalDays ?? 7));
+    setFormRequiresApproval(c.volunteerRequiresApproval ?? true);
     setFormCoverImage(c.coverImage ?? "");
     setFormCoverVideo(c.coverVideo ?? "");
+    setFormCoverImageFile(undefined);
+    setFormCoverVideoFile(undefined);
     setCreateOpen(true);
-  };
-
-  const readMediaFile = (file: File, onReady: (dataUrl: string) => void) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") onReady(reader.result);
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleSaveCampaign = async (e: React.FormEvent) => {
@@ -193,8 +241,14 @@ export default function CampaignsAdminPage() {
         goalAmount: formKind === "financial" ? Number(formGoal) || 0 : 0,
         description: formDesc.trim(),
         volunteerRequirements: formKind === "volunteer" ? formReqs.trim() : undefined,
+        volunteersNeeded: formKind === "volunteer" ? Number(formVolunteersNeeded) : undefined,
+        volunteerMinimumAge: formKind === "volunteer" ? Number(formMinimumAge) : undefined,
+        volunteerMinimumIntervalDays: formKind === "volunteer" ? Number(formMinimumInterval) : undefined,
+        volunteerRequiresApproval: formKind === "volunteer" ? formRequiresApproval : undefined,
         coverImage: formCoverImage || undefined,
         coverVideo: formCoverVideo || undefined,
+        coverImageFile: formCoverImageFile,
+        coverVideoFile: formCoverVideoFile,
       });
       setCreateOpen(false);
     } else {
@@ -206,8 +260,14 @@ export default function CampaignsAdminPage() {
         goalAmount: Number(formGoal) || 0,
         description: formDesc,
         volunteerRequirements: formReqs,
+        volunteersNeeded: formKind === "volunteer" ? Number(formVolunteersNeeded) : undefined,
+        volunteerMinimumAge: formKind === "volunteer" ? Number(formMinimumAge) : undefined,
+        volunteerMinimumIntervalDays: formKind === "volunteer" ? Number(formMinimumInterval) : undefined,
+        volunteerRequiresApproval: formKind === "volunteer" ? formRequiresApproval : undefined,
         coverImage: formCoverImage || undefined,
         coverVideo: formCoverVideo || undefined,
+        coverImageFile: formCoverImageFile,
+        coverVideoFile: formCoverVideoFile,
       });
       if (id) {
         setCreateOpen(false);
@@ -329,8 +389,8 @@ export default function CampaignsAdminPage() {
                   const pct =
                     c.kind === "financial" && c.goalAmount > 0
                       ? Math.round((c.raisedAmount / c.goalAmount) * 100)
-                      : c.sessionCount > 0
-                        ? Math.round((c.completedSessionCount / c.sessionCount) * 100)
+                      : (c.volunteersNeeded ?? 0) > 0
+                        ? Math.round((c.participantCount / (c.volunteersNeeded ?? 1)) * 100)
                         : 0;
                   return (
                     <tr key={c.id}>
@@ -385,7 +445,7 @@ export default function CampaignsAdminPage() {
                         ) : (
                           <div>
                             <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, marginBottom: 5 }}>
-                              <strong>{c.participantCount} volunteers</strong>
+                              <strong>{c.participantCount} / {c.volunteersNeeded ?? "—"} volunteers</strong>
                               <span style={{ color: "var(--ath-mute)" }}>
                                 {c.completedSessionCount}/{c.sessionCount} sessions
                               </span>
@@ -540,7 +600,13 @@ export default function CampaignsAdminPage() {
                     <div>
                       <div className="ath-kpi-label">Registered Participants</div>
                       <div className="ath-serif" style={{ fontSize: 28, marginTop: 4 }}>
-                        {selected.participantCount}
+                        {selected.participantCount} / {selected.volunteersNeeded ?? "—"}
+                      </div>
+                    </div>
+                    <div style={{ textAlign: "right" }}>
+                      <div className="ath-kpi-label">Minimum age</div>
+                      <div style={{ fontSize: 15, fontWeight: 600, marginTop: 4 }}>
+                        {selected.volunteerMinimumAge ?? "No minimum"}
                       </div>
                     </div>
                     <div style={{ textAlign: "right" }}>
@@ -813,7 +879,11 @@ export default function CampaignsAdminPage() {
                 className="ath-input ath-file-input"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) readMediaFile(file, setFormCoverImage);
+                  if (file) {
+                    setFormCoverImageFile(file);
+                    setFormCoverImage(URL.createObjectURL(file));
+                  }
+                  e.currentTarget.value = "";
                 }}
               />
             </div>
@@ -821,11 +891,15 @@ export default function CampaignsAdminPage() {
               <label className="ath-label">Campaign Video (optional)</label>
               <input
                 type="file"
-                accept="video/*"
+                accept="video/mp4,video/quicktime,video/webm"
                 className="ath-input ath-file-input"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) readMediaFile(file, setFormCoverVideo);
+                  if (file) {
+                    setFormCoverVideoFile(file);
+                    setFormCoverVideo(URL.createObjectURL(file));
+                  }
+                  e.currentTarget.value = "";
                 }}
               />
             </div>
@@ -839,6 +913,14 @@ export default function CampaignsAdminPage() {
                 style={{ width: "100%", height: "100%", objectFit: "cover" }}
               />
             </div>
+          )}
+
+          {formCoverVideo && (
+            <video
+              src={formCoverVideo}
+              controls
+              style={{ width: "100%", maxHeight: 180, borderRadius: 12, border: "1px solid var(--ath-line)" }}
+            />
           )}
 
           {!editingId && (
@@ -862,13 +944,12 @@ export default function CampaignsAdminPage() {
                 className="ath-select"
                 value={formCategory}
                 onChange={(e) => setFormCategory(e.target.value)}
+                required
+                disabled={campaignCategories.length === 0}
               >
-                <option value="Emergency Relief">Emergency Relief</option>
-                <option value="Education">Education</option>
-                <option value="Healthcare">Healthcare</option>
-                <option value="Community">Community</option>
-                <option value="Environment">Environment</option>
-                <option value="Living Water">Living Water</option>
+                {campaignCategories.map((category) => (
+                  <option key={category.id} value={category.name}>{category.name}</option>
+                ))}
               </select>
             </div>
             <div className="ath-field">
@@ -894,14 +975,65 @@ export default function CampaignsAdminPage() {
               />
             </div>
           ) : (
-            <div className="ath-field">
-              <label className="ath-label">Volunteer Requirements</label>
-              <input
-                className="ath-input"
-                value={formReqs}
-                onChange={(e) => setFormReqs(e.target.value)}
-              />
-            </div>
+            <>
+              <div className="ath-form-grid">
+                <div className="ath-field">
+                  <label className="ath-label">Volunteers Needed</label>
+                  <input
+                    className="ath-input"
+                    type="number"
+                    min={1}
+                    max={65535}
+                    step={1}
+                    required
+                    value={formVolunteersNeeded}
+                    onChange={(e) => setFormVolunteersNeeded(e.target.value)}
+                  />
+                </div>
+                <div className="ath-field">
+                  <label className="ath-label">Minimum Age</label>
+                  <input
+                    className="ath-input"
+                    type="number"
+                    min={0}
+                    max={120}
+                    value={formMinimumAge}
+                    onChange={(e) => setFormMinimumAge(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="ath-form-grid">
+                <div className="ath-field">
+                  <label className="ath-label">Minimum Interval Between Sessions (Days)</label>
+                  <input
+                    className="ath-input"
+                    type="number"
+                    min={0}
+                    max={3650}
+                    value={formMinimumInterval}
+                    onChange={(e) => setFormMinimumInterval(e.target.value)}
+                  />
+                </div>
+                <label className="ath-field" style={{ display: "flex", flexDirection: "row", alignItems: "center", gap: 10 }}>
+                  <input
+                    type="checkbox"
+                    checked={formRequiresApproval}
+                    onChange={(e) => setFormRequiresApproval(e.target.checked)}
+                  />
+                  <span><strong>Require volunteer approval</strong><br /><small>Review applicants before confirming participation.</small></span>
+                </label>
+              </div>
+              <div className="ath-field">
+                <label className="ath-label">Volunteer Requirements</label>
+                <textarea
+                  className="ath-textarea"
+                  required
+                  value={formReqs}
+                  onChange={(e) => setFormReqs(e.target.value)}
+                  placeholder="Skills, availability, languages, or other eligibility requirements."
+                />
+              </div>
+            </>
           )}
 
           <div className="ath-field">
@@ -918,7 +1050,7 @@ export default function CampaignsAdminPage() {
             <button type="button" className="ath-btn ath-btn-quiet" onClick={() => setCreateOpen(false)}>
               Cancel
             </button>
-            <button type="submit" className="ath-btn ath-btn-coral">
+            <button type="submit" className="ath-btn ath-btn-coral" disabled={campaignCategories.length === 0}>
               {editingId ? "Save Changes" : "Create Draft"}
             </button>
           </div>

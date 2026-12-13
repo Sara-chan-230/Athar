@@ -133,7 +133,7 @@ class DatabaseSeeder extends Seeder
             );
             $distributorProfileId = DB::table('distributor_profiles')->where('user_id', $userIds['distributor'])->value('id');
 
-            foreach (['Community', 'Education', 'Healthcare', 'Emergency Relief'] as $name) {
+            foreach (['Community', 'Education', 'Healthcare', 'Emergency Relief', 'Environment', 'Living Water'] as $name) {
                 $slug = strtolower(str_replace(' ', '-', $name));
                 DB::table('campaign_categories')->updateOrInsert(
                     ['slug' => $slug],

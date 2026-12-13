@@ -7,6 +7,7 @@ use App\Models\DistributionIssue;
 use App\Models\DistributionStatusHistory;
 use App\Models\DistributionProof;
 use App\Models\User;
+use App\Notifications\DistributionUpdateNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -166,27 +167,29 @@ class DistributionService
         if (! in_array($distribution->status, ['assigned', 'accepted', 'picked_up', 'in_progress', 'issue'], true)) {
             abort(422, 'An issue cannot be reported for a completed or validating distribution.');
         }
-        $previous = $distribution->status;
-        $distribution->update([
-            'status' => 'issue',
-            'note' => $data['description'],
-        ]);
-        if ($previous !== 'issue') {
-            DistributionStatusHistory::create([
-                'distribution_id' => $distribution->id,
-                'actor_id' => $actor->id,
-                'previous_status' => $previous,
-                'new_status' => 'issue',
+        return DB::transaction(function () use ($distribution, $actor, $data): DistributionIssue {
+            $previous = $distribution->status;
+            $distribution->update([
+                'status' => 'issue',
                 'note' => $data['description'],
             ]);
-        }
+            if ($previous !== 'issue') {
+                DistributionStatusHistory::create([
+                    'distribution_id' => $distribution->id,
+                    'actor_id' => $actor->id,
+                    'previous_status' => $previous,
+                    'new_status' => 'issue',
+                    'note' => $data['description'],
+                ]);
+            }
 
-        return $distribution->issues()->create([
-            'reported_by' => $actor->id,
-            'title' => $data['title'],
-            'description' => $data['description'],
-            'status' => 'open',
-        ]);
+            return $distribution->issues()->create([
+                'reported_by' => $actor->id,
+                'title' => $data['title'],
+                'description' => $data['description'],
+                'status' => 'open',
+            ]);
+        });
     }
 
     private function ensureAssignedTo(Distribution $distribution, User $actor): void
@@ -195,6 +198,25 @@ class DistributionService
             $distribution->distributor_id !== $actor->distributorProfile->id) {
             abort(403, 'This distribution is not assigned to your account.');
         }
+    }
+
+    private function notifyDistributor(
+        Distribution $distribution,
+        string $preference,
+        string $title,
+        string $message,
+        string $tone,
+    ): void {
+        $user = $distribution->loadMissing('distributor.user')->distributor?->user;
+        if (! $user) {
+            return;
+        }
+        $preferences = $user->notification_preferences ?? [];
+        if (($preferences[$preference] ?? true) !== true) {
+            return;
+        }
+
+        $user->notify(new DistributionUpdateNotification($title, $message, $tone));
     }
 
     public function validate(Distribution $distribution, User $admin, array $data): Distribution
@@ -231,6 +253,15 @@ class DistributionService
                 'new_status' => $nextStatus,
                 'note' => $data['note'] ?? null,
             ]);
+            $this->notifyDistributor(
+                $distribution,
+                'validationUpdates',
+                $status === 'validated' ? 'Delivery validated' : 'Delivery needs an update',
+                $status === 'validated'
+                    ? "{$distribution->reference} was validated by the administration."
+                    : "The administration requested changes to {$distribution->reference}.",
+                $status === 'validated' ? 'success' : 'warning',
+            );
 
             return $distribution->refresh();
         });

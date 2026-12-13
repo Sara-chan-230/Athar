@@ -21,6 +21,7 @@ use App\Models\VolunteerApplicationStatusHistory;
 use App\Models\VolunteerProfile;
 use App\Models\VolunteerProfileStatusHistory;
 use App\Models\VolunteerSession;
+use App\Notifications\DistributionUpdateNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -95,6 +96,15 @@ class AdminService
                 ]);
             }
 
+            $distribution->load(['items', 'distributor.user']);
+            $this->notifyDistributor(
+                $distribution,
+                'deliveryAssignments',
+                'New distribution assignment',
+                "{$distribution->reference} {$distribution->title} was assigned to you.",
+                'info',
+            );
+
             return $distribution->load(['items', 'distributor']);
         });
     }
@@ -131,6 +141,7 @@ class AdminService
                 ]);
             } else {
                 $campaign->volunteerDetails()->create([
+                    'volunteers_needed' => $data['volunteers_needed'],
                     'requirements' => $data['requirements'] ?? null,
                     'minimum_age' => $data['minimum_age'] ?? null,
                     'minimum_interval_days' => $data['minimum_interval_days'] ?? null,
@@ -153,6 +164,31 @@ class AdminService
             'pending_beneficiaries' => BeneficiaryProfile::where('verification_status', 'pending')->count(),
             'active_distributions' => Distribution::whereNotIn('status', ['completed', 'cancelled'])->count(),
             'published_posts' => CommunityPost::where('status', 'published')->count(),
+        ];
+    }
+
+    public function donationStats(): array
+    {
+        $stats = DB::table('donations')
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN status = 'completed' THEN amount ELSE 0 END), 0) AS completed_volume,
+                COUNT(CASE WHEN status = 'completed' THEN 1 END) AS completed_count,
+                COUNT(CASE WHEN status = 'completed' AND receipt_issued_at IS NOT NULL THEN 1 END) AS receipts_ready,
+                COUNT(CASE WHEN status = 'pending' THEN 1 END) AS pending_count,
+                COUNT(CASE WHEN status = 'refunded' THEN 1 END) AS refunded_count,
+                COUNT(CASE WHEN status = 'demo' THEN 1 END) AS demo_count,
+                COALESCE(SUM(CASE WHEN status = 'demo' THEN amount ELSE 0 END), 0) AS demo_volume
+            ")
+            ->first();
+
+        return [
+            'completedVolume' => (float) $stats->completed_volume,
+            'completedCount' => (int) $stats->completed_count,
+            'receiptsReady' => (int) $stats->receipts_ready,
+            'pendingCount' => (int) $stats->pending_count,
+            'refundedCount' => (int) $stats->refunded_count,
+            'demoCount' => (int) $stats->demo_count,
+            'demoVolume' => (float) $stats->demo_volume,
         ];
     }
 
@@ -227,6 +263,8 @@ class AdminService
 
     public function updateCampaign(Campaign $campaign, array $data): Campaign
     {
+        $previousImage = $campaign->cover_image_path;
+        $previousVideo = $campaign->cover_video_path;
         if (array_key_exists('city', $data)) {
             $data['city_id'] = ! empty($data['city'])
                 ? City::firstOrCreate(['name' => $data['city']], ['region_id' => null])->id
@@ -236,18 +274,38 @@ class AdminService
             'title', 'summary', 'description', 'category_id', 'city_id',
             'is_featured', 'cover_image_path', 'cover_alt', 'cover_video_path',
         ])));
+        if ($previousImage !== $campaign->cover_image_path) {
+            $this->deleteCampaignMedia($previousImage, 'campaign-covers');
+        }
+        if ($previousVideo !== $campaign->cover_video_path) {
+            $this->deleteCampaignMedia($previousVideo, 'campaign-videos');
+        }
 
         if ($campaign->type === 'financial' && isset($data['goal_amount']) && $campaign->financialDetails) {
             $campaign->financialDetails->update(['goal_amount' => $data['goal_amount']]);
         }
-        if ($campaign->type === 'volunteer' && array_key_exists('requirements', $data)) {
+        $volunteerFields = array_intersect_key($data, array_flip([
+            'volunteers_needed',
+            'requirements',
+            'minimum_age',
+            'minimum_interval_days',
+            'requires_approval',
+        ]));
+        if ($campaign->type === 'volunteer' && $volunteerFields) {
             $campaign->volunteerDetails()->updateOrCreate(
                 ['campaign_id' => $campaign->id],
-                ['requirements' => $data['requirements']],
+                $volunteerFields,
             );
         }
 
         return $campaign->refresh()->load(['category', 'city', 'financialDetails', 'volunteerDetails', 'sessions', 'statusHistories']);
+    }
+
+    private function deleteCampaignMedia(?string $path, string $directory): void
+    {
+        if ($path && str_starts_with($path, $directory.'/')) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     public function updateUserStatus(User $user, array $data): User
@@ -369,7 +427,26 @@ class AdminService
             }
 
             $previousStatus = $distribution->status;
+            $previousDistributorId = $distribution->distributor_id;
             $distribution->update($updates);
+            $distribution->load('distributor.user');
+            if ($distribution->distributor_id && $distribution->distributor_id !== $previousDistributorId) {
+                $this->notifyDistributor(
+                    $distribution,
+                    'deliveryAssignments',
+                    'New distribution assignment',
+                    "{$distribution->reference} {$distribution->title} was assigned to you.",
+                    'info',
+                );
+            } elseif ($previousStatus === 'issue' && $distribution->status !== 'issue') {
+                $this->notifyDistributor(
+                    $distribution,
+                    'issueResponses',
+                    'Update on your delivery issue',
+                    "The administrator updated {$distribution->reference}.",
+                    'success',
+                );
+            }
             if ($distribution->status !== $previousStatus) {
                 $distribution->statusHistories()->create([
                     'actor_id' => $admin->id,
@@ -523,6 +600,25 @@ class AdminService
         ]);
 
         return $donation->refresh();
+    }
+
+    private function notifyDistributor(
+        Distribution $distribution,
+        string $preference,
+        string $title,
+        string $message,
+        string $tone,
+    ): void {
+        $user = $distribution->distributor?->user;
+        if (! $user) {
+            return;
+        }
+        $preferences = $user->notification_preferences ?? [];
+        if (($preferences[$preference] ?? true) !== true) {
+            return;
+        }
+
+        $user->notify(new DistributionUpdateNotification($title, $message, $tone));
     }
 
     public function distributions(int $perPage = 50)

@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Eye, PackageCheck, Search } from "lucide-react";
 import { SectionHeader, StatusPill } from "../../admin/components/ui/primitives";
 import Drawer from "../../admin/components/ui/Drawer";
@@ -9,6 +9,7 @@ import type { DeliveryStatus } from "../types";
 const FILTERS: Array<{ key: "all" | DeliveryStatus; label: string }> = [
   { key: "all", label: "All" },
   { key: "awaiting_pickup", label: "Awaiting Pickup" },
+  { key: "accepted", label: "Accepted" },
   { key: "in_progress", label: "In Progress" },
   { key: "awaiting_validation", label: "Awaiting Validation" },
   { key: "completed", label: "Completed" },
@@ -16,16 +17,20 @@ const FILTERS: Array<{ key: "all" | DeliveryStatus; label: string }> = [
 ];
 
 export default function MyDistributionsPage() {
-  const { distributions, updateStatus, updateDeliveredQuantity, confirmDelivery, reportIssue, toast } = useDistributor();
+  const { loading, distributions, updateStatus, updateDeliveredQuantity, saveDeliveredQuantity, confirmDelivery, reportIssue } = useDistributor();
   const [filter, setFilter] = useState<"all" | DeliveryStatus>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<"date" | "title" | "progress">("date");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmRequest | null>(null);
-  const [proofName, setProofName] = useState("");
+  const [proofFile, setProofFile] = useState<File | null>(null);
   const [confirmed, setConfirmed] = useState(false);
 
   const selected = distributions.find((item) => item.id === selectedId) ?? null;
+  useEffect(() => {
+    setProofFile(null);
+    setConfirmed(false);
+  }, [selectedId]);
   const filtered = useMemo(() => {
     const list = distributions.filter((item) => {
       if (filter !== "all" && item.status !== filter) return false;
@@ -42,7 +47,7 @@ export default function MyDistributionsPage() {
   }, [distributions, filter, query, sort]);
 
   const confirmDeliveryAction = () => {
-    if (!selected || !confirmed) return;
+    if (!selected || !confirmed || !proofFile) return;
     setConfirm({
       title: `Confirm delivery for ${selected.reference}?`,
       message: "The delivery will remain pending until an administrator validates the submitted proof and quantities.",
@@ -51,9 +56,8 @@ export default function MyDistributionsPage() {
       reasonLabel: "Delivery notes",
       reasonPlaceholder: "Optional handover notes",
       onConfirm: (note) => {
-        confirmDelivery(selected.id, note, proofName);
+        void confirmDelivery(selected.id, note, proofFile);
         setConfirm(null);
-        toast("success", "Delivery submitted", `${selected.reference} is awaiting administrator validation.`);
       },
       onCancel: () => setConfirm(null),
     });
@@ -70,9 +74,8 @@ export default function MyDistributionsPage() {
       reasonPlaceholder: "Describe the route, quantity, access or recipient issue…",
       reasonRequired: true,
       onConfirm: (reason) => {
-        reportIssue(selected.id, reason);
+        void reportIssue(selected.id, reason);
         setConfirm(null);
-        toast("success", "Issue report submitted", `${selected.reference} was marked as an issue.`);
       },
       onCancel: () => setConfirm(null),
     });
@@ -112,6 +115,7 @@ export default function MyDistributionsPage() {
       </div>
 
       <div className="distributor-list">
+        {loading && <div className="ath-card ath-card-flat" style={{ padding: 20 }}>Loading assigned distributions…</div>}
         {filtered.map((item) => (
           <article key={item.id} className="distributor-list-row" data-enter>
             <div className="distributor-list-main">
@@ -129,7 +133,7 @@ export default function MyDistributionsPage() {
             </button>
           </article>
         ))}
-        {filtered.length === 0 && (
+        {filtered.length === 0 && !loading && (
           <div className="ath-card ath-card-flat" style={{ padding: 30, textAlign: "center", color: "var(--ath-mute)" }}>No distributions match these filters.</div>
         )}
       </div>
@@ -149,7 +153,7 @@ export default function MyDistributionsPage() {
                 <div><dt>Scheduled</dt><dd>{new Date(selected.scheduledAt).toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })}</dd></div>
                 <div><dt>Location</dt><dd>{selected.location}</dd></div>
                 <div><dt>Recipient</dt><dd>{selected.recipient}</dd></div>
-                <div><dt>Distributor</dt><dd>Karim Zemmouri</dd></div>
+                <div><dt>Distributor</dt><dd>{selected.distributorName}</dd></div>
               </dl>
             </section>
             <section className="distributor-detail-section">
@@ -165,8 +169,11 @@ export default function MyDistributionsPage() {
                       min={0}
                       max={item.expected}
                       value={item.delivered}
-                      disabled={selected.status === "completed" || selected.status === "awaiting_validation"}
+                      disabled={selected.status !== "in_progress"}
                       onChange={(event) => updateDeliveredQuantity(selected.id, item.id, Number(event.target.value))}
+                      onBlur={(event) => {
+                        void saveDeliveredQuantity(selected.id, item.id, Number(event.currentTarget.value));
+                      }}
                       aria-label={`Delivered quantity for ${item.name}`}
                     />
                   </div>
@@ -187,7 +194,8 @@ export default function MyDistributionsPage() {
             {selected.status === "in_progress" && (
               <section className="distributor-detail-section">
                 <h3>Proof of delivery</h3>
-                <input type="file" accept="image/*,application/pdf" className="ath-input ath-file-input" onChange={(event) => setProofName(event.target.files?.[0]?.name ?? "")} />
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="ath-input ath-file-input" onChange={(event) => setProofFile(event.target.files?.[0] ?? null)} />
+                {proofFile && <small>{proofFile.name}</small>}
                 <label style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 10, fontSize: 12.5 }}>
                   <input type="checkbox" checked={confirmed} onChange={(event) => setConfirmed(event.target.checked)} />
                   Quantities and delivery details are confirmed
@@ -197,22 +205,30 @@ export default function MyDistributionsPage() {
             <div className="distributor-detail-actions">
               {selected.status === "awaiting_pickup" && (
                 <button type="button" className="ath-btn ath-btn-primary" onClick={() => {
-                  updateStatus(selected.id, "picked_up", "Assignment accepted and dispatch prepared");
-                  toast("success", "Assignment accepted", `${selected.reference} was marked as picked up.`);
-                }}>Accept & Mark Picked Up</button>
+                  void updateStatus(selected.id, "accepted", "Assignment accepted");
+                }}>Accept Assignment</button>
+              )}
+              {selected.status === "accepted" && (
+                <button type="button" className="ath-btn ath-btn-primary" onClick={() => {
+                  void updateStatus(selected.id, "picked_up", "Distribution picked up");
+                }}>Mark Picked Up</button>
               )}
               {selected.status === "picked_up" && (
                 <button type="button" className="ath-btn ath-btn-primary" onClick={() => {
-                  updateStatus(selected.id, "in_progress", "Delivery started");
-                  toast("success", "Delivery started", `${selected.reference} is now in progress.`);
+                  void updateStatus(selected.id, "in_progress", "Delivery started");
                 }}>Start Delivery</button>
               )}
               {selected.status === "in_progress" && (
-                <button type="button" className="ath-btn ath-btn-primary" disabled={!confirmed} onClick={confirmDeliveryAction}>
+                <button type="button" className="ath-btn ath-btn-primary" disabled={!confirmed || !proofFile} onClick={confirmDeliveryAction}>
                   <PackageCheck size={15} /> Confirm Delivery
                 </button>
               )}
-              {selected.status !== "completed" && selected.status !== "awaiting_validation" && (
+              {selected.status === "issue" && (
+                <button type="button" className="ath-btn ath-btn-primary" onClick={() => {
+                  void updateStatus(selected.id, "in_progress", "Delivery resumed");
+                }}>Resume Delivery</button>
+              )}
+              {selected.status !== "completed" && selected.status !== "cancelled" && selected.status !== "awaiting_validation" && selected.status !== "issue" && (
                 <button type="button" className="ath-btn ath-btn-quiet" onClick={openIssueDialog}><AlertTriangle size={15} /> Report issue</button>
               )}
             </div>

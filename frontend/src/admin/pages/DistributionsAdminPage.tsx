@@ -1,7 +1,8 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
+  Download,
   Eye,
   MapPin,
   Package,
@@ -19,7 +20,9 @@ import {
   fullTime,
 } from "../components/ui/primitives";
 import Drawer from "../components/ui/Drawer";
+import DocumentViewer, { type ViewableDocument } from "../components/ui/DocumentViewer";
 import { useSectionReveal } from "../hooks/motion";
+import { fetchAdminDistributionProof } from "../services/adminApi";
 
 const DIST_TABS: Array<{ key: "all" | DistributionStatus; label: string }> = [
   { key: "all", label: "All" },
@@ -39,6 +42,8 @@ export default function DistributionsAdminPage() {
   const [statusFilter, setStatusFilter] = useState<"all" | DistributionStatus>("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [proofUrl, setProofUrl] = useState<string>();
+  const [loadingProof, setLoadingProof] = useState(false);
 
   // Create form state
   const [formReqId, setFormReqId] = useState("");
@@ -77,6 +82,27 @@ export default function DistributionsAdminPage() {
     () => state.distributions.find((d) => d.id === selectedId) ?? null,
     [state.distributions, selectedId],
   );
+
+  useEffect(() => {
+    if (proofUrl) return () => URL.revokeObjectURL(proofUrl);
+    return undefined;
+  }, [proofUrl]);
+
+  const openProof = async () => {
+    if (!selected?.proofId) return;
+    setLoadingProof(true);
+    try {
+      setProofUrl(await fetchAdminDistributionProof(selected.id, selected.proofId));
+    } catch (error) {
+      actions.toast(
+        "error",
+        "Could not open delivery proof",
+        error instanceof Error ? error.message : "The proof document could not be downloaded.",
+      );
+    } finally {
+      setLoadingProof(false);
+    }
+  };
 
   const handleLinkApprovedRequest = (aidId: string) => {
     setFormReqId(aidId);
@@ -247,6 +273,7 @@ export default function DistributionsAdminPage() {
                   className="ath-btn ath-btn-quiet ath-btn-sm"
                   onClick={() => {
                     setStatusNote("");
+                    setProofUrl(undefined);
                     setSelectedId(d.id);
                   }}
                 >
@@ -260,7 +287,14 @@ export default function DistributionsAdminPage() {
       )}
 
       {/* Distribution Detail Drawer */}
-      <Drawer open={Boolean(selected)} onClose={() => setSelectedId(null)} labelledBy="dist-drawer-title">
+      <Drawer
+        open={Boolean(selected)}
+        onClose={() => {
+          setSelectedId(null);
+          setProofUrl(undefined);
+        }}
+        labelledBy="dist-drawer-title"
+      >
         {selected && (
           <div>
             <StatusPill status={selected.status} />
@@ -374,6 +408,26 @@ export default function DistributionsAdminPage() {
               </div>
             )}
 
+            {selected.proofId && (
+              <div style={{ marginTop: 16 }}>
+                <div className="ath-label" style={{ marginBottom: 8 }}>Proof of Delivery</div>
+                <button
+                  type="button"
+                  className="ath-btn ath-btn-primary ath-btn-sm"
+                  disabled={loadingProof}
+                  onClick={() => void openProof()}
+                >
+                  <Download size={14} />
+                  {loadingProof ? "Loading proof…" : selected.proofName ?? "View delivery proof"}
+                </button>
+                {selected.proofUploadedAt && (
+                  <div style={{ marginTop: 6, color: "var(--ath-mute)", fontSize: 12 }}>
+                    Uploaded {fullTime(selected.proofUploadedAt)}
+                  </div>
+                )}
+              </div>
+            )}
+
             <div style={{ marginTop: 22, paddingTop: 18, borderTop: "1px solid var(--ath-line)" }}>
               <div className="ath-label" style={{ marginBottom: 10 }}>
                 Status Timeline
@@ -397,6 +451,25 @@ export default function DistributionsAdminPage() {
           </div>
         )}
       </Drawer>
+      {selected && proofUrl && (
+        <DocumentViewer
+          open
+          initialIndex={0}
+          onClose={() => setProofUrl(undefined)}
+          documents={[
+            {
+              id: selected.proofId ?? `proof-${selected.id}`,
+              name: selected.proofName ?? `Proof-of-delivery-${selected.reference}`,
+              docType: "Proof of Delivery",
+              format: selected.proofMimeType === "application/pdf" ? "pdf" : "image",
+              uploadedAt: selected.proofUploadedAt ?? selected.plannedFor,
+              verified: selected.status === "verified",
+              fileUrl: proofUrl,
+              notes: `Delivery proof for ${selected.reference}.`,
+            } satisfies ViewableDocument,
+          ]}
+        />
+      )}
 
       {/* Schedule New Distribution Drawer */}
       <Drawer open={createOpen} onClose={() => setCreateOpen(false)} labelledBy="new-dist-title">

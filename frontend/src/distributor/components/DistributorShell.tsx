@@ -61,11 +61,12 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
   const headerRef = useRef<HTMLElement>(null);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const signOut = () => {
-    clearAuthUser();
+    void clearAuthUser();
     navigate("/internal/login", { replace: true });
   };
 
   const info = TITLES[location.pathname] ?? TITLES["/distributor"];
+  const initials = profile.name.split(/\s+/).filter(Boolean).map((part) => part[0]).join("").slice(0, 2).toUpperCase();
   const unread = notifications.filter((item) => !item.read).length;
   const searchResults = distributions.filter((item) =>
     `${item.reference} ${item.title} ${item.city}`.toLowerCase().includes(query.trim().toLowerCase()),
@@ -161,7 +162,7 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
 
         <div className="ath-sidebar-foot">
           <div className="ath-admin-card">
-            <span className="ath-avatar">KZ</span>
+            <span className="ath-avatar">{initials}</span>
             <div>
               <div style={{ fontSize: 12.5, fontWeight: 700 }}>{profile.name}</div>
               <div style={{ fontSize: 10.5, color: "rgba(239,237,255,.75)" }}>Field Distributor</div>
@@ -218,12 +219,12 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
           </button>
           <div className="distributor-profile-menu-anchor" ref={profileMenuRef}>
             <button type="button" className="ath-avatar" onClick={() => setMenuOpen((value) => !value)} aria-label="Distributor profile menu" aria-expanded={menuOpen} aria-haspopup="menu">
-              KZ
+              {initials}
             </button>
             {menuOpen && (
               <div className="ath-popover ath-profile-popover" role="menu" aria-label="Distributor account menu" style={{ width: 250, padding: 8 }}>
                 <div className="ath-profile-summary" style={{ padding: "10px", borderBottom: "1px solid var(--ath-line)" }}>
-                  <span className="ath-profile-avatar">KZ</span>
+                  <span className="ath-profile-avatar">{initials}</span>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 700 }}>{profile.name}</div>
                     <div style={{ fontSize: 11, color: "var(--ath-mute)" }}>Field Distributor</div>

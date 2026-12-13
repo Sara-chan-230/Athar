@@ -2,13 +2,16 @@ import { API_BASE_URL, apiRequest, fetchPlatformMeta } from "../../services/apiC
 import type {
   ActivityItem,
   AdminCampaign,
+  AdminCampaignPatch,
   AdminNotification,
   AdminUser,
   AidDocument,
   AidRequest,
   CommunityPost,
+  CreateDraftCampaignInput,
   Distribution,
   DonationRecord,
+  DonationStats,
   VolunteerApplicationRecord,
   VolunteerProfileReview,
   VolunteerSession,
@@ -20,6 +23,7 @@ type Row = Record<string, unknown>;
 export interface AdminWorkspace {
   campaigns: AdminCampaign[];
   donations: DonationRecord[];
+  donationStats: DonationStats;
   aidRequests: AidRequest[];
   distributions: Distribution[];
   volunteerProfiles: VolunteerProfileReview[];
@@ -94,7 +98,7 @@ function formBody(values: Record<string, unknown>, files: Array<{ key: string; f
     if (Array.isArray(value)) {
       value.forEach((item) => body.append(`${key}[]`, String(item)));
     } else {
-      body.append(key, String(value));
+      body.append(key, typeof value === "boolean" ? (value ? "1" : "0") : String(value));
     }
   }
   for (const { key, file } of files) body.append(key, file);
@@ -113,6 +117,7 @@ function mapCampaign(row: Row): AdminCampaign {
     label: `${text(event, "previous_status")} → ${text(event, "new_status")}${text(event, "note") ? ` — ${text(event, "note")}` : ""}`,
   }));
   const sessions = relationList(row, "sessions");
+  const sessionCapacity = sessions.reduce((total, session) => total + number(session, "capacity"), 0);
   const completedSessions = sessions.filter((session) => session.status === "completed");
   return {
     id: id(row),
@@ -133,9 +138,19 @@ function mapCampaign(row: Row): AdminCampaign {
     endedAt: text(row, "ended_at") || undefined,
     coverImage: text(row, "cover_image_path") ? publicFileUrl(text(row, "cover_image_path")) : undefined,
     coverAlt: text(row, "cover_alt") || undefined,
-    coverVideo: text(row, "cover_video_path") || undefined,
+    coverVideo: text(row, "cover_video_path") ? publicFileUrl(text(row, "cover_video_path")) : undefined,
     isFeatured: bool(row, "is_featured"),
     volunteerRequirements: text(volunteer, "requirements") || undefined,
+    volunteersNeeded: volunteer.volunteers_needed === null || volunteer.volunteers_needed === undefined
+      ? sessionCapacity || undefined
+      : number(volunteer, "volunteers_needed"),
+    volunteerMinimumAge: volunteer.minimum_age === null || volunteer.minimum_age === undefined
+      ? undefined
+      : number(volunteer, "minimum_age"),
+    volunteerMinimumIntervalDays: volunteer.minimum_interval_days === null || volunteer.minimum_interval_days === undefined
+      ? undefined
+      : number(volunteer, "minimum_interval_days"),
+    volunteerRequiresApproval: bool(volunteer, "requires_approval"),
     events: [
       { id: `created-${id(row)}`, type: "created", date: text(row, "created_at"), label: "Campaign created" },
       ...events,
@@ -251,6 +266,8 @@ function mapDistribution(row: Row): Distribution {
   const campaign = relation(row, "campaign");
   const aidRequest = relation(row, "aid_request");
   const items = relationList(row, "items");
+  const proofs = relationList(row, "proofs");
+  const latestProof = proofs[proofs.length - 1];
   const histories = relationList(row, "status_histories").sort(
     (first, second) => new Date(text(second, "created_at")).getTime() - new Date(text(first, "created_at")).getTime(),
   );
@@ -274,9 +291,13 @@ function mapDistribution(row: Row): Distribution {
     distributorName: text(distributorUser, "name", "Unassigned — awaiting distributor"),
     plannedFor: text(row, "scheduled_at"),
     note: text(row, "note") || undefined,
+    proofId: latestProof ? id(latestProof) : undefined,
+    proofName: latestProof ? text(latestProof, "original_name") : undefined,
+    proofMimeType: latestProof ? text(latestProof, "mime_type") : undefined,
+    proofUploadedAt: latestProof ? text(latestProof, "created_at") : undefined,
     deliveryConfirmation: status === "delivered" || status === "verified"
       ? text(row, "note", "Delivery confirmed.")
-      : relationList(row, "proofs").length ? "Delivery proof uploaded." : undefined,
+      : proofs.length ? "Delivery proof uploaded." : undefined,
     reportedProblem: relationList(row, "issues").map((issue) => text(issue, "description")).join("\n") ||
       (status === "issue" ? text(row, "note") || undefined : undefined),
     timeline: histories.map((history) => ({
@@ -286,6 +307,30 @@ function mapDistribution(row: Row): Distribution {
       by: "Administrator",
     })),
   };
+}
+
+export async function fetchAdminDistributionProof(
+  distributionId: string,
+  proofId: string,
+): Promise<string> {
+  const response = await fetch(
+    `${API_BASE_URL}/api/admin/distributions/${encodeURIComponent(distributionId)}/proofs/${encodeURIComponent(proofId)}`,
+    {
+      credentials: "include",
+      headers: { Accept: "application/octet-stream" },
+    },
+  );
+  if (!response.ok) {
+    let data: unknown;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    throw new Error(text(object(data), "message", `Could not download delivery proof (${response.status}).`));
+  }
+
+  return URL.createObjectURL(await response.blob());
 }
 
 function mapVolunteerProfile(row: Row): VolunteerProfileReview {
@@ -448,10 +493,11 @@ function mapPost(row: Row): CommunityPost {
 }
 
 export async function fetchAdminWorkspace(): Promise<AdminWorkspace> {
-  const [campaignRows, donationRows, aidRows, distributionRows, volunteerRows, applicationRows, userRows, postRows, settingsResponse] =
+  const [campaignRows, donationRows, donationStats, aidRows, distributionRows, volunteerRows, applicationRows, userRows, postRows, settingsResponse] =
     await Promise.all([
       fetchAllPages("/api/admin/campaigns"),
       fetchAllPages("/api/admin/donations"),
+      apiRequest<DonationStats>("/api/admin/donations/stats"),
       fetchAllPages("/api/admin/aid-requests"),
       fetchAllPages("/api/admin/distributions"),
       fetchAllPages("/api/admin/volunteers"),
@@ -507,6 +553,7 @@ export async function fetchAdminWorkspace(): Promise<AdminWorkspace> {
   return {
     campaigns: campaignRows.map(mapCampaign),
     donations,
+    donationStats,
     aidRequests,
     distributions,
     volunteerProfiles: volunteerRows.map(mapVolunteerProfile),
@@ -520,11 +567,7 @@ export async function fetchAdminWorkspace(): Promise<AdminWorkspace> {
   };
 }
 
-export async function createCampaign(input: {
-  title: string; kind: AdminCampaign["kind"]; city: string; category: string;
-  goalAmount: number; description: string; volunteerRequirements?: string;
-  coverImage?: string; coverVideo?: string;
-}): Promise<string> {
+export async function createCampaign(input: CreateDraftCampaignInput): Promise<string> {
   const meta = await fetchPlatformMeta();
   const category = findNamed(meta.campaign_categories, input.category);
   if (!category) throw new Error(`Unknown campaign category: ${input.category}`);
@@ -536,15 +579,30 @@ export async function createCampaign(input: {
       description: input.description.trim() || input.title.trim(),
       type: input.kind,
       status: "draft",
-      cover_video_path: input.coverVideo,
+      cover_video_path: input.coverVideoFile ? undefined : input.coverVideo,
       goal_amount: input.kind === "financial" ? input.goalAmount : undefined,
       requirements: input.volunteerRequirements,
+      volunteers_needed: input.kind === "volunteer" ? input.volunteersNeeded : undefined,
+      minimum_age: input.kind === "volunteer" ? input.volunteerMinimumAge : undefined,
+      minimum_interval_days: input.kind === "volunteer" ? input.volunteerMinimumIntervalDays : undefined,
+      requires_approval: input.kind === "volunteer" ? input.volunteerRequiresApproval : undefined,
   };
-  const coverFile = input.coverImage ? dataUrlFile(input.coverImage, "campaign-cover") : undefined;
+  const coverImageFile = input.coverImageFile ??
+    (input.coverImage ? dataUrlFile(input.coverImage, "campaign-cover") : undefined);
+  const coverVideoFile = input.coverVideoFile ??
+    (input.coverVideo ? dataUrlFile(input.coverVideo, "campaign-video") : undefined);
+  const files = [
+    ...(coverImageFile ? [{ key: "cover_image", file: coverImageFile }] : []),
+    ...(coverVideoFile ? [{ key: "cover_video", file: coverVideoFile }] : []),
+  ];
   const created = await apiRequest<unknown>("/api/admin/campaigns", {
     method: "POST",
-    body: coverFile
-      ? formBody(values, [{ key: "cover_image", file: coverFile }])
+    body: files.length
+      ? formBody({
+          ...values,
+          cover_image_path: undefined,
+          cover_video_path: undefined,
+        }, files)
       : { ...values, cover_image_path: input.coverImage },
   });
   const createdId = text(object(created), "id");
@@ -556,7 +614,7 @@ function findNamed<T extends { id: number; name: string }>(items: T[], name: str
   return items.find((item) => item.name.toLowerCase() === name.toLowerCase());
 }
 
-export async function updateCampaign(idValue: string, patch: Partial<AdminCampaign>, campaign: AdminCampaign): Promise<void> {
+export async function updateCampaign(idValue: string, patch: AdminCampaignPatch, campaign: AdminCampaign): Promise<void> {
   const payload: Record<string, unknown> = {};
   if (patch.title !== undefined) payload.title = patch.title;
   if (patch.description !== undefined) {
@@ -574,17 +632,33 @@ export async function updateCampaign(idValue: string, patch: Partial<AdminCampai
   }
   if (patch.isFeatured !== undefined) payload.is_featured = patch.isFeatured;
   if (patch.goalAmount !== undefined && campaign.kind === "financial") payload.goal_amount = patch.goalAmount;
-  if (patch.coverImage !== undefined) payload.cover_image_path = patch.coverImage;
-  if (patch.coverVideo !== undefined) payload.cover_video_path = patch.coverVideo;
+  if (patch.coverImage !== undefined && patch.coverImage !== campaign.coverImage) {
+    payload.cover_image_path = patch.coverImage;
+  }
+  if (patch.coverVideo !== undefined && patch.coverVideo !== campaign.coverVideo) {
+    payload.cover_video_path = patch.coverVideo;
+  }
   if (patch.volunteerRequirements !== undefined) payload.requirements = patch.volunteerRequirements;
-  const coverFile = patch.coverImage ? dataUrlFile(patch.coverImage, "campaign-cover") : undefined;
-  if (coverFile) {
+  if (patch.volunteersNeeded !== undefined) payload.volunteers_needed = patch.volunteersNeeded;
+  if (patch.volunteerMinimumAge !== undefined) payload.minimum_age = patch.volunteerMinimumAge;
+  if (patch.volunteerMinimumIntervalDays !== undefined) payload.minimum_interval_days = patch.volunteerMinimumIntervalDays;
+  if (patch.volunteerRequiresApproval !== undefined) payload.requires_approval = patch.volunteerRequiresApproval;
+  const coverImageFile = patch.coverImageFile ??
+    (patch.coverImage ? dataUrlFile(patch.coverImage, "campaign-cover") : undefined);
+  const coverVideoFile = patch.coverVideoFile ??
+    (patch.coverVideo ? dataUrlFile(patch.coverVideo, "campaign-video") : undefined);
+  const files = [
+    ...(coverImageFile ? [{ key: "cover_image", file: coverImageFile }] : []),
+    ...(coverVideoFile ? [{ key: "cover_video", file: coverVideoFile }] : []),
+  ];
+  if (coverImageFile) {
     delete payload.cover_image_path;
   }
+  if (coverVideoFile) delete payload.cover_video_path;
   await apiRequest(`/api/admin/campaigns/${idValue}`, {
-    method: coverFile ? "POST" : "PATCH",
-    body: coverFile
-      ? formBody({ ...payload, _method: "PATCH" }, [{ key: "cover_image", file: coverFile }])
+    method: files.length ? "POST" : "PATCH",
+    body: files.length
+      ? formBody({ ...payload, _method: "PATCH" }, files)
       : payload,
   });
 }

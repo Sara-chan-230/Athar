@@ -20,6 +20,8 @@ RUN apt-get update && apt-get install -y \
     zip \
     && a2enmod rewrite
 
+RUN printf 'upload_max_filesize=52M\npost_max_size=52M\n' > /usr/local/etc/php/conf.d/uploads.ini
+
 # Point Apache DocumentRoot to Laravel's public/ folder
 RUN sed -i 's|DocumentRoot /var/www/html|DocumentRoot /var/www/html/public|g' /etc/apache2/sites-available/000-default.conf \
     && echo '<Directory /var/www/html/public>\n    AllowOverride All\n    Require all granted\n</Directory>' >> /etc/apache2/sites-available/000-default.conf

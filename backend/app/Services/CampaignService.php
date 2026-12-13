@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Campaign;
 use App\Models\VolunteerSession;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 
 class CampaignService
 {
@@ -49,6 +50,7 @@ class CampaignService
 
         $totalSpots = $campaign->sessions->sum('capacity');
         $joinedSpots = collect($sessions)->sum('participations_count');
+        $volunteersNeeded = $volunteer?->volunteers_needed ?? $totalSpots;
 
         return [
             'id' => (string) $campaign->id,
@@ -64,15 +66,16 @@ class CampaignService
             'description' => $campaign->description,
             'progressPct' => $financial && (float) $financial->goal_amount > 0
                 ? min(100, (int) round($raised / (float) $financial->goal_amount * 100))
-                : ($totalSpots > 0 ? min(100, (int) round($joinedSpots / $totalSpots * 100)) : 0),
+                : ($volunteersNeeded > 0 ? min(100, (int) round($joinedSpots / $volunteersNeeded * 100)) : 0),
             'raisedAmount' => $raised,
             'demoDonationCount' => $donationCount,
             'goalAmount' => $financial ? (float) $financial->goal_amount : 0,
             'currency' => $financial?->currency ?? 'MAD',
             'schedule' => $sessions[0]['starts_at'] ?? null,
             'volunteersJoined' => $joinedSpots,
-            'volunteersNeeded' => $totalSpots,
-            'imagePath' => $campaign->cover_image_path ?: '/images/volunteering.jpg',
+            'volunteersNeeded' => $volunteersNeeded,
+            'imagePath' => $this->mediaUrl($campaign->cover_image_path) ?? '/images/volunteering.jpg',
+            'videoPath' => $this->mediaUrl($campaign->cover_video_path),
             'imageAlt' => $campaign->cover_alt ?: $campaign->title,
             'showOnMap' => (bool) $campaign->city_id,
             'mapX' => 0,
@@ -90,5 +93,17 @@ class CampaignService
             'requires_approval' => (bool) ($volunteer?->requires_approval ?? true),
             'sessions' => $sessions,
         ];
+    }
+
+    private function mediaUrl(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+        if (str_starts_with($path, 'http://') || str_starts_with($path, 'https://') || str_starts_with($path, '/images/')) {
+            return $path;
+        }
+
+        return url(Storage::disk('public')->url($path));
     }
 }

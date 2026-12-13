@@ -1,13 +1,13 @@
 export type DeliveryStatus =
   | "awaiting_pickup"
   | "accepted"
-  | "assigned"
   | "picked_up"
   | "in_progress"
   | "delivered"
   | "awaiting_validation"
   | "completed"
-  | "issue";
+  | "issue"
+  | "cancelled";
 
 export interface DeliveryItem {
   id: string;

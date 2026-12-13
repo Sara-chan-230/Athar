@@ -18,10 +18,20 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAdmin } from "../state/AdminStore";
+import type { AidStatus } from "../types";
 import { EmptyState, StatusPill, fullTime, money } from "../components/ui/primitives";
 import ConfirmDialog, { type ConfirmRequest } from "../components/ui/ConfirmDialog";
 import DocumentViewer, { type ViewableDocument } from "../components/ui/DocumentViewer";
 import { useSectionReveal } from "../hooks/motion";
+
+const AID_TRANSITIONS: Record<AidStatus, AidStatus[]> = {
+  pending: ["in_review", "need_info", "approved", "rejected"],
+  in_review: ["need_info", "approved", "rejected"],
+  need_info: ["in_review", "approved", "rejected"],
+  approved: ["fulfilled"],
+  rejected: [],
+  fulfilled: [],
+};
 
 export default function AidRequestReviewPage() {
   const { id } = useParams();
@@ -37,6 +47,8 @@ export default function AidRequestReviewPage() {
     () => state.aidRequests.find((a) => a.id === id) ?? null,
     [state.aidRequests, id],
   );
+  const canTransitionTo = (status: AidStatus) =>
+    req ? AID_TRANSITIONS[req.status].includes(status) : false;
 
   if (!req) {
     return (
@@ -383,7 +395,7 @@ export default function AidRequestReviewPage() {
               <button
                 type="button"
                 className="ath-btn ath-btn-primary ath-btn-block"
-                disabled={req.status === "approved" || req.status === "fulfilled"}
+                disabled={!canTransitionTo("approved")}
                 onClick={() => triggerDecision("approved")}
               >
                 <CheckCircle2 size={16} />
@@ -393,7 +405,7 @@ export default function AidRequestReviewPage() {
               <button
                 type="button"
                 className="ath-btn ath-btn-ghost ath-btn-block"
-                disabled={req.status === "in_review"}
+                disabled={!canTransitionTo("in_review")}
                 onClick={() => triggerDecision("in_review")}
               >
                 <Clock size={16} />
@@ -403,6 +415,7 @@ export default function AidRequestReviewPage() {
               <button
                 type="button"
                 className="ath-btn ath-btn-quiet ath-btn-block"
+                disabled={!canTransitionTo("need_info")}
                 onClick={() => triggerDecision("need_info")}
               >
                 <HelpCircle size={16} />
@@ -412,7 +425,7 @@ export default function AidRequestReviewPage() {
               <button
                 type="button"
                 className="ath-btn ath-btn-danger ath-btn-block"
-                disabled={req.status === "rejected"}
+                disabled={!canTransitionTo("rejected")}
                 onClick={() => triggerDecision("rejected")}
               >
                 <XCircle size={16} />

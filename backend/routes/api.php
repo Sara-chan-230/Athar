@@ -114,6 +114,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('/admin')->group(function (): 
     Route::delete('/campaigns/{campaign}', [AdminController::class, 'deleteCampaign']);
 
     Route::get('/donations', [AdminController::class, 'donations']);
+    Route::get('/donations/stats', [AdminController::class, 'donationStats']);
     Route::post('/donations/{donation}/refund', [AdminController::class, 'refundDonation']);
 
     Route::get('/beneficiaries', [AdminController::class, 'beneficiaries']);
@@ -134,6 +135,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('/admin')->group(function (): 
 
     Route::get('/distributions', [AdminController::class, 'distributions']);
     Route::post('/distributions', [AdminController::class, 'createDistribution']);
+    Route::get('/distributions/{distribution}/proofs/{proof}', [AdminController::class, 'downloadDistributionProof']);
     Route::post('/distributions/{distribution}/validate', [AdminController::class, 'validateDistribution']);
     Route::patch('/distributions/{distribution}', [AdminController::class, 'updateDistribution']);
 

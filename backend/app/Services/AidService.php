@@ -100,7 +100,7 @@ class AidService
     {
         $previous = $aidRequest->status;
         $validTransitions = [
-            'pending' => ['in_review', 'approved', 'rejected'],
+            'pending' => ['in_review', 'need_info', 'approved', 'rejected'],
             'in_review' => ['need_info', 'approved', 'rejected'],
             'need_info' => ['in_review', 'approved', 'rejected'],
             'approved' => ['fulfilled'],

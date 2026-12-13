@@ -57,16 +57,7 @@ export default function DonationsAdminPage() {
     [state.donations, selectedId],
   );
 
-  const totals = useMemo(() => {
-    const completed = state.donations.filter((d) => d.status === "completed");
-    return {
-      completedSum: completed.reduce((s, d) => s + d.amount, 0),
-      completedCount: completed.length,
-      pendingCount: state.donations.filter((d) => d.status === "pending").length,
-      refundedCount: state.donations.filter((d) => d.status === "refunded").length,
-      demoCount: state.donations.filter((d) => d.status === "demo").length,
-    };
-  }, [state.donations]);
+  const totals = state.donationStats;
 
   const triggerRefund = (donation: DonationRecord) => {
     setConfirmReq({
@@ -107,13 +98,13 @@ export default function DonationsAdminPage() {
         <div className="ath-card ath-card-flat ath-card-pad">
           <div className="ath-kpi-label">Completed Volume</div>
           <div className="ath-serif ath-tnum" style={{ fontSize: 30, marginTop: 6 }}>
-            {money(totals.completedSum)}
+            {money(totals.completedVolume)}
           </div>
         </div>
         <div className="ath-card ath-card-flat ath-card-pad">
           <div className="ath-kpi-label">Valid Receipts Ready</div>
           <div className="ath-serif ath-tnum" style={{ fontSize: 30, marginTop: 6, color: "#0e9f6e" }}>
-            {totals.completedCount}
+            {totals.receiptsReady}
           </div>
         </div>
         <div className="ath-card ath-card-flat ath-card-pad">
@@ -132,6 +123,9 @@ export default function DonationsAdminPage() {
           <div className="ath-kpi-label">Demo Submissions · Not Payments</div>
           <div className="ath-serif ath-tnum" style={{ fontSize: 30, marginTop: 6, color: "#5B4BDB" }}>
             {totals.demoCount}
+          </div>
+          <div style={{ fontSize: 12, color: "var(--ath-mute)", marginTop: 4 }}>
+            {money(totals.demoVolume)} simulated · excluded from completed volume
           </div>
         </div>
       </div>

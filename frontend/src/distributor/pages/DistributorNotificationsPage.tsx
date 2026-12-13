@@ -19,6 +19,7 @@ export default function DistributorNotificationsPage() {
         }
       />
       <div className="distributor-notification-list">
+        {notifications.length === 0 && <div className="ath-card ath-card-flat" style={{ padding: 24 }}>There are no notifications yet.</div>}
         {notifications.map((notification) => {
           const Icon = notification.tone === "success" ? CheckCircle2 : notification.tone === "warning" ? AlertTriangle : Info;
           return (

@@ -13,6 +13,7 @@ use App\Models\CommunityCategory;
 use App\Models\CommunityComment;
 use App\Models\CommunityPost;
 use App\Models\Distribution;
+use App\Models\DistributionProof;
 use App\Models\DocumentCategory;
 use App\Models\Donation;
 use App\Models\Region;
@@ -27,6 +28,7 @@ use App\Services\DistributionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AdminController extends Controller
 {
@@ -137,10 +139,18 @@ class AdminController extends Controller
             'cover_alt' => ['sometimes', 'nullable', 'string'],
             'cover_video_path' => ['sometimes', 'nullable', 'string'],
             'requirements' => ['sometimes', 'nullable', 'string'],
+            'volunteers_needed' => ['sometimes', 'integer', 'min:1', 'max:65535'],
+            'minimum_age' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:120'],
+            'minimum_interval_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3650'],
+            'requires_approval' => ['sometimes', 'boolean'],
             'cover_image' => ['sometimes', 'file', 'image', 'max:8192'],
+            'cover_video' => ['sometimes', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm', 'max:51200'],
         ]);
         if ($request->hasFile('cover_image')) {
             $data['cover_image_path'] = $request->file('cover_image')->storePublicly('campaign-covers', 'public');
+        }
+        if ($request->hasFile('cover_video')) {
+            $data['cover_video_path'] = $request->file('cover_video')->storePublicly('campaign-videos', 'public');
         }
 
         return response()->json($this->adminService->updateCampaign($campaign, $data));
@@ -160,19 +170,24 @@ class AdminController extends Controller
             'cover_image_path' => ['sometimes', 'nullable', 'string'],
             'cover_video_path' => ['sometimes', 'nullable', 'string'],
             'cover_image' => ['sometimes', 'file', 'image', 'max:8192'],
+            'cover_video' => ['sometimes', 'file', 'mimetypes:video/mp4,video/quicktime,video/webm', 'max:51200'],
             'cover_alt' => ['sometimes', 'nullable', 'string'],
             'is_featured' => ['sometimes', 'boolean'],
             'starts_at' => ['sometimes', 'nullable', 'date'],
             'ends_at' => ['sometimes', 'nullable', 'date'],
             'goal_amount' => ['required_if:type,financial', 'nullable', 'numeric', 'min:0'],
             'currency' => ['sometimes', 'string', 'size:3'],
-            'requirements' => ['sometimes', 'nullable', 'string'],
-            'minimum_age' => ['sometimes', 'nullable', 'integer', 'min:0'],
-            'minimum_interval_days' => ['sometimes', 'nullable', 'integer', 'min:0'],
+            'requirements' => ['required_if:type,volunteer', 'nullable', 'string', 'max:5000'],
+            'volunteers_needed' => ['required_if:type,volunteer', 'nullable', 'integer', 'min:1', 'max:65535'],
+            'minimum_age' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:120'],
+            'minimum_interval_days' => ['sometimes', 'nullable', 'integer', 'min:0', 'max:3650'],
             'requires_approval' => ['sometimes', 'boolean'],
         ]);
         if ($request->hasFile('cover_image')) {
             $data['cover_image_path'] = $request->file('cover_image')->storePublicly('campaign-covers', 'public');
+        }
+        if ($request->hasFile('cover_video')) {
+            $data['cover_video_path'] = $request->file('cover_video')->storePublicly('campaign-videos', 'public');
         }
 
         return response()->json(
@@ -204,6 +219,11 @@ class AdminController extends Controller
         return response()->json(
             Donation::query()->with(['campaign', 'user'])->latest('submitted_at')->paginate($this->perPage($request, 25)),
         );
+    }
+
+    public function donationStats(): JsonResponse
+    {
+        return response()->json($this->adminService->donationStats());
     }
 
     public function refundDonation(Donation $donation, Request $request): JsonResponse
@@ -372,6 +392,15 @@ class AdminController extends Controller
     public function distributions(Request $request): JsonResponse
     {
         return response()->json($this->adminService->distributions($this->perPage($request, 50)));
+    }
+
+    public function downloadDistributionProof(Distribution $distribution, DistributionProof $proof): StreamedResponse
+    {
+        $proof = $distribution->proofs()->whereKey($proof->id)->firstOrFail();
+
+        return Storage::disk('local')->download($proof->stored_path, $proof->original_name, [
+            'Content-Type' => $proof->mime_type,
+        ]);
     }
 
     public function validateDistribution(Distribution $distribution, Request $request): JsonResponse

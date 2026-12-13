@@ -87,6 +87,9 @@ class ProfileController extends Controller
     public function updateDistributor(Request $request): JsonResponse
     {
         $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
             'vehicle' => ['sometimes', 'nullable', 'string'],
             'address' => ['sometimes', 'nullable', 'string'],

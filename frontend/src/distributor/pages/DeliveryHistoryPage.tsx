@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Download, Eye, Search } from "lucide-react";
 import { SectionHeader, StatusPill } from "../../admin/components/ui/primitives";
 import Drawer from "../../admin/components/ui/Drawer";
@@ -7,10 +7,29 @@ import type { DistributorDistribution } from "../types";
 import DocumentViewer, { type ViewableDocument } from "../../admin/components/ui/DocumentViewer";
 
 export default function DeliveryHistoryPage() {
-  const { distributions } = useDistributor();
+  const { distributions, fetchProofUrl, toast } = useDistributor();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<DistributorDistribution | null>(null);
   const [proofOpen, setProofOpen] = useState(false);
+  const [proofUrl, setProofUrl] = useState<string | undefined>();
+  const [loadingProof, setLoadingProof] = useState(false);
+
+  useEffect(() => () => {
+    if (proofUrl) URL.revokeObjectURL(proofUrl);
+  }, [proofUrl]);
+
+  const openProof = async () => {
+    if (!selected?.proofId) return;
+    setLoadingProof(true);
+    try {
+      setProofUrl(await fetchProofUrl(selected.id, selected.proofId));
+      setProofOpen(true);
+    } catch (error) {
+      toast("error", "Could not open proof", error instanceof Error ? error.message : "The proof file could not be downloaded.");
+    } finally {
+      setLoadingProof(false);
+    }
+  };
   const history = useMemo(() => {
     const q = query.trim().toLowerCase();
     return distributions.filter((item) =>
@@ -66,7 +85,7 @@ export default function DeliveryHistoryPage() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-              <button type="button" className="ath-btn ath-btn-primary" onClick={() => setProofOpen(true)}>
+              <button type="button" className="ath-btn ath-btn-primary" disabled={!selected.proofId || loadingProof} onClick={() => void openProof()}>
                 <Download size={14} /> Open proof
               </button>
             </div>
@@ -81,13 +100,13 @@ export default function DeliveryHistoryPage() {
           documents={[
             {
               id: `proof-${selected.id}`,
-              name: `Proof-of-delivery-${selected.reference}.jpg`,
+              name: selected.proofName ?? `Proof-of-delivery-${selected.reference}`,
               docType: "Proof of Delivery",
-              format: "image",
+              format: selected.proofMimeType === "application/pdf" ? "pdf" : "image",
               uploadedAt: selected.scheduledAt,
-              size: "Local mock proof",
+              size: undefined,
               verified: selected.validationStatus === "validated",
-              previewUrl: selected.proofUrl ?? "/images/health.jpg",
+              fileUrl: proofUrl,
               notes: `Delivered quantities and signed handover record for ${selected.reference}.`,
             } satisfies ViewableDocument,
           ]}
