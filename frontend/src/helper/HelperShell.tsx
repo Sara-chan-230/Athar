@@ -93,7 +93,7 @@ function NavGroup({ group, activePath, collapsed, onNavigate }: {
 export default function HelperShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile, donations, campaigns, participations, notify } = useHelper();
+  const { profile, donations, campaigns, participations, isLoading, loadError, notify } = useHelper();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -235,7 +235,10 @@ export default function HelperShell({ children }: { children: ReactNode }) {
       <nav className="ath-mobile-nav" aria-label="Helper sections">
         {GROUPS.flatMap((group) => group.items).map((item) => <NavLink key={item.path} to={item.path} end={item.exact} className={({ isActive }) => `ath-mobile-link${isActive ? " is-active" : ""}`}><item.icon size={14} />{item.label}</NavLink>)}
       </nav>
-      <main className="ath-content" ref={contentRef}>{children}</main>
+      <main className="ath-content" ref={contentRef}>
+        {loadError && <div className="helper-profile-feedback" role="alert"><strong>Dashboard connection issue</strong><p>{loadError}</p></div>}
+        {isLoading ? <div className="helper-inline-empty" role="status">Loading your Athar account…</div> : children}
+      </main>
     </div>
   </div>;
 }

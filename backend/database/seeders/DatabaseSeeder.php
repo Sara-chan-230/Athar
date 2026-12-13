@@ -95,6 +95,8 @@ class DatabaseSeeder extends Seeder
                     'availability' => 'both',
                     'preferred_time_slots' => json_encode(['Morning', 'Afternoon']),
                     'preferred_locations' => 'Tangier',
+                    'preferred_categories' => json_encode(['Food Distribution', 'Community Support']),
+                    'language_preferences' => json_encode(['Arabic', 'French']),
                     'max_travel_distance_km' => 25,
                     'has_transportation' => true,
                     'status' => 'approved',
@@ -103,6 +105,32 @@ class DatabaseSeeder extends Seeder
                 ],
             );
             $volunteerProfileId = DB::table('volunteer_profiles')->where('user_id', $userIds['helper'])->value('id');
+            foreach (['Logistics', 'Communication'] as $skillName) {
+                DB::table('skills')->updateOrInsert(
+                    ['name' => $skillName],
+                    ['updated_at' => now(), 'created_at' => now()],
+                );
+                DB::table('volunteer_skill')->updateOrInsert(
+                    [
+                        'volunteer_profile_id' => $volunteerProfileId,
+                        'skill_id' => DB::table('skills')->where('name', $skillName)->value('id'),
+                    ],
+                    ['updated_at' => now(), 'created_at' => now()],
+                );
+            }
+            foreach (['Arabic', 'French'] as $languageName) {
+                DB::table('languages')->updateOrInsert(
+                    ['name' => $languageName],
+                    ['updated_at' => now(), 'created_at' => now()],
+                );
+                DB::table('volunteer_language')->updateOrInsert(
+                    [
+                        'volunteer_profile_id' => $volunteerProfileId,
+                        'language_id' => DB::table('languages')->where('name', $languageName)->value('id'),
+                    ],
+                    ['updated_at' => now(), 'created_at' => now()],
+                );
+            }
 
             $beneficiaryProfileId = DB::table('beneficiary_profiles')->updateOrInsert(
                 ['user_id' => $userIds['beneficiary']],

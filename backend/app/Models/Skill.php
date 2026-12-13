@@ -10,4 +10,6 @@ class Skill extends Model
 {
     /** @use HasFactory<SkillFactory> */
     use HasFactory;
+
+    protected $fillable = ['name'];
 }

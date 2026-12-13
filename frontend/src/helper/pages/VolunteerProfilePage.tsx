@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { ProgressBar, StatusPill } from "../../admin/components/ui/primitives";
 import { useHelper } from "../HelperStore";
-import { HelperPageHeader, PrototypeNotice } from "../components/HelperPageParts";
+import { HelperPageHeader } from "../components/HelperPageParts";
 import {
   calculateAge,
   getVolunteerProfileProgress,
@@ -104,7 +104,7 @@ function maxDateForAdult(): string {
 
 export default function VolunteerProfilePage() {
   const navigate = useNavigate();
-  const { profile, volunteerProgress, saveVolunteerDraft, submitVolunteerProfile, notify } = useHelper();
+  const { profile, cities, volunteerProgress, saveVolunteerDraft, submitVolunteerProfile, notify } = useHelper();
   const [values, setValues] = useState<VolunteerProfileForm>(profile.volunteerForm);
   const [step, setStep] = useState(0);
   const [confirmed, setConfirmed] = useState(false);
@@ -112,18 +112,23 @@ export default function VolunteerProfilePage() {
   const [savedLabel, setSavedLabel] = useState("");
   const [formError, setFormError] = useState("");
   const [fileError, setFileError] = useState("");
+  const [saving, setSaving] = useState(false);
   const sectionRef = useRef<HTMLDivElement>(null);
+  const latestValues = useRef(values);
   const progress = useMemo(() => getVolunteerProfileProgress(values), [values]);
   const age = calculateAge(values.dateOfBirth);
   const status = statusPresentation(profile.volunteerProfileStatus);
 
   useEffect(() => {
     if (!dirty) return;
+    const snapshot = values;
     const timeout = window.setTimeout(() => {
-      if (saveVolunteerDraft(values, true)) {
-        setDirty(false);
-        setSavedLabel("Saved on this device");
-      }
+      void saveVolunteerDraft(snapshot, true).then((saved) => {
+        if (saved && latestValues.current === snapshot) {
+          setDirty(false);
+          setSavedLabel("Saved to Athar");
+        }
+      });
     }, 850);
     return () => window.clearTimeout(timeout);
   }, [dirty, saveVolunteerDraft, values]);
@@ -138,24 +143,30 @@ export default function VolunteerProfilePage() {
   }, [step]);
 
   const update = <K extends keyof VolunteerProfileForm>(key: K, value: VolunteerProfileForm[K]) => {
-    setValues((current) => ({ ...current, [key]: value }));
+    setValues((current) => {
+      const next = { ...current, [key]: value };
+      latestValues.current = next;
+      return next;
+    });
     setDirty(true);
     setSavedLabel("");
     setConfirmed(false);
     setFormError("");
   };
 
-  const saveProgress = () => {
-    if (saveVolunteerDraft(values)) {
+  const saveProgress = async () => {
+    setSaving(true);
+    if (await saveVolunteerDraft(values)) {
       setDirty(false);
-      setSavedLabel("Saved on this device");
+      setSavedLabel("Saved to Athar");
     }
+    setSaving(false);
   };
 
-  const changeStep = (nextStep: number) => {
-    if (dirty && saveVolunteerDraft(values, true)) {
+  const changeStep = async (nextStep: number) => {
+    if (dirty && await saveVolunteerDraft(values, true)) {
       setDirty(false);
-      setSavedLabel("Saved on this device");
+      setSavedLabel("Saved to Athar");
     }
     setStep(Math.max(0, Math.min(VOLUNTEER_PROFILE_STEPS.length - 1, nextStep)));
   };
@@ -204,7 +215,7 @@ export default function VolunteerProfilePage() {
     }
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!progress.isComplete) {
       setFormError(`Complete the required fields: ${progress.missingFields.slice(0, 4).join(", ")}.`);
       return;
@@ -213,11 +224,13 @@ export default function VolunteerProfilePage() {
       setFormError("Confirm that your information is accurate before submitting.");
       return;
     }
-    if (submitVolunteerProfile(values, confirmed)) {
+    setSaving(true);
+    if (await submitVolunteerProfile(values, confirmed)) {
       setDirty(false);
       setSavedLabel("");
       navigate("/helper/volunteering");
     }
+    setSaving(false);
   };
 
   const renderPersonalInformation = () => <section className="ath-card ath-card-pad helper-profile-form-card">
@@ -226,7 +239,7 @@ export default function VolunteerProfilePage() {
       <Field label="Full name"><input className="ath-input" value={profile.fullName} readOnly aria-readonly="true" /></Field>
       <Field label="Date of birth" required help={age === null ? "You must be at least 18 to submit a volunteer profile." : `Age ${age} · Only used to confirm eligibility.`}><input className="ath-input" type="date" max={maxDateForAdult()} value={values.dateOfBirth} onChange={(event) => update("dateOfBirth", event.target.value)} /></Field>
       <Field label="Gender" help="Optional. Used only if a specific activity has a relevant requirement."><select className="ath-input" value={values.gender} onChange={(event) => update("gender", event.target.value)}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Non-binary</option></select></Field>
-      <Field label="City" required><input className="ath-input" autoComplete="address-level2" value={values.city} onChange={(event) => update("city", event.target.value)} placeholder="Your city" /></Field>
+      <Field label="City" required><select className="ath-input" autoComplete="address-level2" value={values.city} onChange={(event) => update("city", event.target.value)}><option value="">Select a city</option>{cities.map((city) => <option key={city.id} value={city.name}>{city.name}</option>)}</select></Field>
       <Field label="Full address" help="Optional. Your address is visible only to authorized staff."><input className="ath-input" autoComplete="street-address" value={values.address} onChange={(event) => update("address", event.target.value)} placeholder="Street, district, city" /></Field>
       <div className="helper-form-field"><span>Profile photo <small>Optional · Image up to 512 KB</small></span><div className="helper-volunteer-photo-picker">{values.profilePhoto ? <img src={values.profilePhoto} alt="Volunteer profile preview" /> : <span><UserRound size={20} /></span>}<label className="ath-btn ath-btn-quiet ath-btn-sm"><Upload size={13} /> Choose photo<input type="file" accept="image/*" onChange={choosePhoto} aria-label="Upload volunteer profile photo" /></label></div></div>
     </div>
@@ -235,7 +248,7 @@ export default function VolunteerProfilePage() {
 
   const renderHealthInformation = () => <section className="ath-card ath-card-pad helper-profile-form-card">
     <SectionTitle icon={<LockKeyhole size={17} />} eyebrow="SECTION B" title="Health & emergency information" description="Health details are optional unless an activity requires them. This information is private and intended only for authorized Athar administrators responsible for volunteer safety." />
-    <div className="helper-profile-privacy-note"><LockKeyhole size={14} /><span>These details are not displayed publicly. In this prototype, they stay in this browser and are not sent to a server.</span></div>
+    <div className="helper-profile-privacy-note"><LockKeyhole size={14} /><span>These details are not displayed publicly and are stored with your volunteer profile for authorized Athar staff.</span></div>
     <div className="helper-form-grid">
       <Field label="Blood type" help="Optional"><select className="ath-input" value={values.bloodType} onChange={(event) => update("bloodType", event.target.value)}><option value="">Not provided</option>{VOLUNTEER_BLOOD_TYPES.map((bloodType) => <option key={bloodType}>{bloodType}</option>)}</select></Field>
       <Field label="Emergency contact full name" required><input className="ath-input" autoComplete="name" value={values.emergencyContactName} onChange={(event) => update("emergencyContactName", event.target.value)} placeholder="Contact name" /></Field>
@@ -286,7 +299,7 @@ export default function VolunteerProfilePage() {
     {progress.missingFields.length > 0 && <div className="helper-missing-fields" role="status"><strong>Required information still missing</strong><ul>{progress.missingFields.map((field) => <li key={field}>{field}</li>)}</ul></div>}
     <label className="helper-confirmation-check"><input type="checkbox" checked={confirmed} onChange={(event) => { setConfirmed(event.target.checked); setFormError(""); }} /><span>I confirm that the information provided is accurate and complete.</span></label>
     {formError && <p className="helper-form-error" role="alert">{formError}</p>}
-    <div className="helper-profile-submit-row"><p>Submitting sends your volunteer profile for admin review. It does not approve any individual session request.</p><button type="button" className="ath-btn ath-btn-primary" disabled={!progress.isComplete || !confirmed} onClick={submit}>Submit Volunteer Profile for Review <ArrowRight size={14} /></button></div>
+    <div className="helper-profile-submit-row"><p>Submitting sends your volunteer profile for admin review. It does not approve any individual session request.</p><button type="button" className="ath-btn ath-btn-primary" disabled={!progress.isComplete || !confirmed || saving} onClick={submit}>Submit Volunteer Profile for Review <ArrowRight size={14} /></button></div>
   </section>;
 
   const stepContent = [
@@ -298,24 +311,23 @@ export default function VolunteerProfilePage() {
   ][step]();
 
   return <div className="helper-page helper-volunteer-profile-page">
-    <HelperPageHeader eyebrow="MY CONTRIBUTIONS" title="Volunteer Profile" description="Complete your profile so Athar can review your eligibility and match you with volunteering opportunities." actions={<button type="button" className="ath-btn ath-btn-quiet ath-btn-sm" onClick={saveProgress}>Save progress</button>} />
-    <PrototypeNotice>Health and emergency details are private. This prototype saves your information in this browser only; no data is sent to Athar.</PrototypeNotice>
+    <HelperPageHeader eyebrow="MY CONTRIBUTIONS" title="Volunteer Profile" description="Complete your profile so Athar can review your eligibility and match you with volunteering opportunities." actions={<button type="button" className="ath-btn ath-btn-quiet ath-btn-sm" onClick={() => { void saveProgress(); }} disabled={saving}>Save progress</button>} />
     <section className="ath-card ath-card-pad helper-profile-progress-card">
       <div className="helper-profile-progress-heading"><div><p className="ath-eyebrow">PROFILE COMPLETION</p><h2>{status.label}</h2><p>{volunteerProgress.completedSections} of {volunteerProgress.totalSections} required sections complete</p></div><StatusPill status={status.tone} label={status.label} /></div>
       <ProgressBar value={volunteerProgress.percentage} height={8} />
-      <div className="helper-profile-progress-foot"><span>{volunteerProgress.completedFields} / {volunteerProgress.totalFields} required fields</span><span>{savedLabel || (dirty ? "Saving progress…" : "Progress saves automatically")}</span></div>
+      <div className="helper-profile-progress-foot"><span>{volunteerProgress.completedFields} / {volunteerProgress.totalFields} required fields</span><span>{savedLabel || (dirty || saving ? "Saving to Athar…" : "Progress syncs automatically")}</span></div>
     </section>
     {profile.volunteerReviewNote && <div className="helper-profile-feedback" role="note"><strong>Administrator feedback</strong><p>{profile.volunteerReviewNote}</p></div>}
     <nav className="helper-profile-stepper" aria-label="Volunteer profile sections">
-      {VOLUNTEER_PROFILE_STEPS.map((title, index) => <button key={title} type="button" className={index === step ? "is-current" : index < 4 && progress.sections[index]?.missing.length === 0 ? "is-complete" : ""} aria-label={title} aria-current={index === step ? "step" : undefined} onClick={() => changeStep(index)}><span>{index < 4 && progress.sections[index]?.missing.length === 0 ? <Check size={13} /> : index + 1}</span><small>{title}</small></button>)}
+      {VOLUNTEER_PROFILE_STEPS.map((title, index) => <button key={title} type="button" className={index === step ? "is-current" : index < 4 && progress.sections[index]?.missing.length === 0 ? "is-complete" : ""} aria-label={title} aria-current={index === step ? "step" : undefined} onClick={() => { void changeStep(index); }}><span>{index < 4 && progress.sections[index]?.missing.length === 0 ? <Check size={13} /> : index + 1}</span><small>{title}</small></button>)}
     </nav>
     <div ref={sectionRef} className="helper-profile-step-content">{stepContent}</div>
     <div className="helper-profile-step-controls">
-      <button type="button" className="ath-btn ath-btn-quiet" onClick={() => changeStep(step - 1)} disabled={step === 0}><ArrowLeft size={14} /> Back</button>
+      <button type="button" className="ath-btn ath-btn-quiet" onClick={() => { void changeStep(step - 1); }} disabled={step === 0 || saving}><ArrowLeft size={14} /> Back</button>
       <div>{step > 0 && <span className="helper-profile-step-count">Step {step + 1} of {VOLUNTEER_PROFILE_STEPS.length}</span>}</div>
       {step < VOLUNTEER_PROFILE_STEPS.length - 1
-        ? <button type="button" className="ath-btn ath-btn-primary" onClick={() => changeStep(step + 1)}>Continue <ArrowRight size={14} /></button>
-        : <button type="button" className="ath-btn ath-btn-quiet" onClick={saveProgress}>Save draft <CheckCircle2 size={14} /></button>}
+        ? <button type="button" className="ath-btn ath-btn-primary" onClick={() => { void changeStep(step + 1); }} disabled={saving}>Continue <ArrowRight size={14} /></button>
+        : <button type="button" className="ath-btn ath-btn-quiet" onClick={() => { void saveProgress(); }} disabled={saving}>Save draft <CheckCircle2 size={14} /></button>}
     </div>
   </div>;
 }

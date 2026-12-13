@@ -12,7 +12,7 @@ function isUpcoming(date: string) {
 }
 
 function CancelParticipationDialog({ title, onCancel, onClose }: { title: string; onCancel: () => void; onClose: () => void }) {
-  return <HelperModal title="Cancel session participation?" description={`This will cancel your current request for “${title}”. This prototype will only update the local view.`} icon={<CalendarDays size={22} />} onClose={onClose}>
+  return <HelperModal title="Cancel session participation?" description={`This will cancel your current request for “${title}” in your Athar account.`} icon={<CalendarDays size={22} />} onClose={onClose}>
     <div className="ath-dialog-actions"><button type="button" className="ath-btn ath-btn-quiet" onClick={onClose}>Keep participation</button><button type="button" className="ath-btn ath-btn-danger" onClick={onCancel}>Cancel participation</button></div>
   </HelperModal>;
 }

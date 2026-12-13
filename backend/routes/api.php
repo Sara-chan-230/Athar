@@ -28,6 +28,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
+    Route::post('/profile/avatar', [ProfileController::class, 'uploadAvatar']);
     Route::patch('/profile/password', [ProfileController::class, 'updatePassword']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
@@ -38,8 +39,13 @@ Route::middleware('auth')->group(function (): void {
 
 Route::middleware(['auth', 'role:helper'])->group(function (): void {
     Route::put('/profile/helper', [ProfileController::class, 'updateHelper']);
+    Route::put('/profile/helper/preferences', [ProfileController::class, 'updateHelperPreferences']);
     Route::put('/profile/volunteer', [ProfileController::class, 'submitVolunteer']);
+    Route::post('/profile/volunteer/photo', [ProfileController::class, 'uploadVolunteerPhoto']);
     Route::post('/profile/volunteer/certificates', [ProfileController::class, 'uploadVolunteerCertificate']);
+    Route::get('/profile/volunteer/certificates/{certificate}/download', [ProfileController::class, 'downloadVolunteerCertificate']);
+    Route::delete('/profile/volunteer/certificates/{certificate}', [ProfileController::class, 'deleteVolunteerCertificate']);
+    Route::delete('/helper/participations/{application}', [VolunteerController::class, 'cancel']);
 });
 
 Route::middleware(['auth', 'role:beneficiary'])->group(function (): void {
@@ -74,7 +80,7 @@ Route::middleware(['auth', 'role:helper'])->group(function (): void {
         $profile = auth()->user()->volunteerProfile;
 
         return response()->json(
-            $profile ? $profile->applications()->with(['session.campaign'])->latest('applied_at')->get() : [],
+            $profile ? $profile->applications()->with(['session.city', 'session.campaign'])->latest('applied_at')->get() : [],
         );
     });
 });

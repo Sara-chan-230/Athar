@@ -21,8 +21,8 @@ export function HelperPageHeader({
 export function PrototypeNotice({ children }: { children?: ReactNode }) {
   const { demoData } = useHelper();
   const message = children ?? (demoData
-    ? "Prototype data: only local sample records matching your account email are shown. Changes are not sent to Athar."
-    : "Live contribution records are not connected in this build. Empty states do not mean your account has no impact.");
+    ? "Your dashboard is connected to your Athar account. Demo donation records are clearly identified and do not represent completed payments."
+    : "Your dashboard contribution history is synced with your Athar account.");
   return <div className="helper-prototype-notice" role="note"><Info size={14} /><span>{message}</span></div>;
 }
 

@@ -3,14 +3,14 @@ import { Camera, LockKeyhole, Mail, MapPin, Pencil, Phone, ShieldCheck, UserRoun
 import { Link } from "react-router-dom";
 import { StatusPill } from "../../admin/components/ui/primitives";
 import { useHelper } from "../HelperStore";
-import { HelperModal, HelperPageHeader, PrototypeNotice } from "../components/HelperPageParts";
+import { HelperModal, HelperPageHeader } from "../components/HelperPageParts";
 
 function initials(name: string) {
   return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "H";
 }
 
 function ProfileEditor({ onClose }: { onClose: () => void }) {
-  const { profile, saveProfile, notify } = useHelper();
+  const { profile, cities, saveProfile, notify } = useHelper();
   const [values, setValues] = useState({
     fullName: profile.fullName,
     email: profile.email,
@@ -44,7 +44,7 @@ function ProfileEditor({ onClose }: { onClose: () => void }) {
     reader.readAsDataURL(file);
   };
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (values.fullName.trim().length < 2) {
       setError("Enter your full name.");
@@ -54,7 +54,7 @@ function ProfileEditor({ onClose }: { onClose: () => void }) {
       setError("Enter a valid email address.");
       return;
     }
-    if (saveProfile({ ...values, fullName: values.fullName.trim(), email: values.email.trim(), phone: values.phone.trim(), city: values.city.trim(), bio: values.bio.trim() })) onClose();
+    if (await saveProfile({ ...values, fullName: values.fullName.trim(), email: values.email.trim(), phone: values.phone.trim(), city: values.city.trim(), bio: values.bio.trim() })) onClose();
   };
 
   return <HelperModal title="Edit personal information" description="Keep your contact details and introduction up to date." icon={<UserRound size={22} />} onClose={onClose} wide>
@@ -64,7 +64,7 @@ function ProfileEditor({ onClose }: { onClose: () => void }) {
         <label className="helper-form-field"><span>Full name</span><input className="ath-input" autoComplete="name" value={values.fullName} onChange={(event) => setValues((current) => ({ ...current, fullName: event.target.value }))} /></label>
         <label className="helper-form-field"><span>Email address</span><input className="ath-input" type="email" autoComplete="email" value={values.email} onChange={(event) => setValues((current) => ({ ...current, email: event.target.value }))} /></label>
         <label className="helper-form-field"><span>Phone number</span><input className="ath-input" type="tel" autoComplete="tel" value={values.phone} onChange={(event) => setValues((current) => ({ ...current, phone: event.target.value }))} /></label>
-        <label className="helper-form-field"><span>City</span><input className="ath-input" autoComplete="address-level2" value={values.city} onChange={(event) => setValues((current) => ({ ...current, city: event.target.value }))} /></label>
+        <label className="helper-form-field"><span>City</span><select className="ath-input" autoComplete="address-level2" value={values.city} onChange={(event) => setValues((current) => ({ ...current, city: event.target.value }))}><option value="">Select a city</option>{cities.map((city) => <option key={city.id} value={city.name}>{city.name}</option>)}</select></label>
       </div>
       <label className="helper-form-field"><span>Short introduction</span><textarea className="ath-input" rows={3} maxLength={400} value={values.bio} onChange={(event) => setValues((current) => ({ ...current, bio: event.target.value }))} placeholder="Share a little about yourself..." /><small>{values.bio.length}/400 characters</small></label>
       {error && <p className="helper-form-error" role="alert">{error}</p>}
@@ -78,7 +78,6 @@ export default function HelperProfilePage() {
   const [editing, setEditing] = useState(false);
   return <div className="helper-page">
     <HelperPageHeader eyebrow="ACCOUNT" title="My Profile" description="Manage the personal information connected to your Athar account." actions={<button type="button" className="ath-btn ath-btn-primary ath-btn-sm" onClick={() => setEditing(true)}><Pencil size={14} /> Edit profile</button>} />
-    <PrototypeNotice>Profile updates are saved to this browser in the current prototype. They are not synced with a server.</PrototypeNotice>
     <div className="helper-profile-grid">
       <section data-enter className="ath-card ath-card-pad helper-profile-identity">
         <div className="helper-profile-avatar-large">{profile.photo ? <img src={profile.photo} alt="" /> : initials(profile.fullName)}</div>
@@ -97,7 +96,7 @@ export default function HelperProfilePage() {
       <p className="helper-modal-note">Volunteer profile approval and confirmation for individual volunteering sessions are handled separately.</p>
     </section>}
     <section data-enter className="ath-card ath-card-pad helper-security-card">
-      <div className="helper-security-icon"><ShieldCheck size={18} /></div><div><p className="ath-eyebrow">ACCOUNT SECURITY</p><h2>Password & security</h2><p>Password changes are not connected to an account service in this build.</p></div><Link className="ath-btn ath-btn-quiet ath-btn-sm" to="/helper/settings"><LockKeyhole size={14} /> Security settings</Link>
+      <div className="helper-security-icon"><ShieldCheck size={18} /></div><div><p className="ath-eyebrow">ACCOUNT SECURITY</p><h2>Password & security</h2><p>Manage your password and account preferences in settings.</p></div><Link className="ath-btn ath-btn-quiet ath-btn-sm" to="/helper/settings"><LockKeyhole size={14} /> Security settings</Link>
     </section>
     {editing && <ProfileEditor onClose={() => setEditing(false)} />}
   </div>;

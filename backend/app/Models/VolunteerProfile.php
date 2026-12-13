@@ -54,6 +54,11 @@ class VolunteerProfile extends Model
         return $this->hasMany(VolunteerCertificate::class);
     }
 
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(VolunteerProfileStatusHistory::class);
+    }
+
     public function applications(): HasMany
     {
         return $this->hasMany(VolunteerApplication::class);

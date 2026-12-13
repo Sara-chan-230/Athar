@@ -10,4 +10,6 @@ class Language extends Model
 {
     /** @use HasFactory<LanguageFactory> */
     use HasFactory;
+
+    protected $fillable = ['name'];
 }

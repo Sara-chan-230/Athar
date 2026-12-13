@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Services\ProfileService;
+use App\Models\VolunteerCertificate;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
@@ -22,9 +24,19 @@ class ProfileController extends Controller
             'name' => ['sometimes', 'string', 'max:255'],
             'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
         ]);
 
         return response()->json($this->profileService->updateCommon($request->user(), $data));
+    }
+
+    public function uploadAvatar(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'avatar' => ['required', 'image', 'max:2048'],
+        ]);
+
+        return response()->json($this->profileService->updateAvatar($request->user(), $data['avatar']));
     }
 
     public function updateHelper(Request $request): JsonResponse
@@ -38,38 +50,99 @@ class ProfileController extends Controller
         return response()->json($this->profileService->updateHelper($request->user(), $data));
     }
 
-    public function submitVolunteer(Request $request): JsonResponse
+    public function updateHelperPreferences(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'date_of_birth' => ['sometimes', 'nullable', 'date'],
+            'campaignUpdates' => ['required', 'boolean'],
+            'volunteerReminders' => ['required', 'boolean'],
+            'monthlySummary' => ['required', 'boolean'],
+            'language' => ['required', 'in:English,Français,العربية'],
+        ]);
+
+        return response()->json($this->profileService->updateHelperPreferences($request->user(), $data));
+    }
+
+    public function submitVolunteer(Request $request): JsonResponse
+    {
+        $request->merge(['submit' => $request->boolean('submit', true)]);
+        $data = $request->validate([
+            'submit' => ['required', 'boolean'],
+            'date_of_birth' => ['required_if:submit,true', 'nullable', 'date', 'before_or_equal:18 years ago'],
             'gender' => ['sometimes', 'nullable', 'string', 'max:30'],
-            'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
+            'city_id' => ['required_if:submit,true', 'nullable', 'integer', 'exists:cities,id'],
             'address' => ['sometimes', 'nullable', 'string'],
             'blood_type' => ['sometimes', 'nullable', 'string', 'max:10'],
-            'emergency_contact_name' => ['sometimes', 'nullable', 'string'],
-            'emergency_contact_phone' => ['sometimes', 'nullable', 'string'],
-            'emergency_contact_relationship' => ['sometimes', 'nullable', 'string'],
+            'emergency_contact_name' => ['required_if:submit,true', 'nullable', 'string', 'max:255'],
+            'emergency_contact_phone' => ['required_if:submit,true', 'nullable', 'string', 'max:30'],
+            'emergency_contact_relationship' => ['required_if:submit,true', 'nullable', 'string', 'max:255'],
             'medical_conditions' => ['sometimes', 'nullable', 'string'],
             'allergies' => ['sometimes', 'nullable', 'string'],
             'accessibility_needs' => ['sometimes', 'nullable', 'string'],
-            'has_experience' => ['sometimes', 'boolean'],
+            'has_experience' => ['required_if:submit,true', 'boolean'],
             'experience_description' => ['sometimes', 'nullable', 'string'],
-            'availability' => ['sometimes', 'nullable', 'in:weekdays,weekends,both'],
-            'preferred_time_slots' => ['sometimes', 'nullable', 'array'],
+            'availability' => ['required_if:submit,true', 'nullable', 'in:weekdays,weekends,both'],
+            'preferred_time_slots' => ['required_if:submit,true', 'array', 'min:1'],
+            'preferred_time_slots.*' => ['string', 'max:40'],
             'preferred_locations' => ['sometimes', 'nullable', 'string'],
-            'preferred_categories' => ['sometimes', 'nullable', 'array'],
+            'preferred_categories' => ['required_if:submit,true', 'array', 'min:1'],
+            'preferred_categories.*' => ['string', 'max:100'],
             'other_category' => ['sometimes', 'nullable', 'string'],
-            'languages' => ['sometimes', 'nullable', 'array'],
+            'languages' => ['required_if:submit,true', 'array', 'min:1'],
+            'languages.*' => ['string', 'max:100'],
+            'skills' => ['required_if:submit,true', 'array', 'min:1'],
+            'skills.*' => ['string', 'max:100'],
             'other_skill' => ['sometimes', 'nullable', 'string'],
             'other_language' => ['sometimes', 'nullable', 'string'],
             'max_travel_distance_km' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'has_transportation' => ['sometimes', 'boolean'],
         ]);
+        if ($data['submit']) {
+            $extraRules = [];
+            foreach ([
+                ['skills', 'Other', 'other_skill'],
+                ['languages', 'Other', 'other_language'],
+                ['preferred_categories', 'Other', 'other_category'],
+            ] as [$list, $option, $field]) {
+                if (in_array($option, $data[$list] ?? [], true)) {
+                    $extraRules[$field] = ['required', 'string', 'max:255'];
+                }
+            }
+            if ($extraRules) {
+                $request->validate($extraRules);
+            }
+        }
 
-        return response()->json(
-            $this->profileService->submitVolunteerProfile($request->user(), $data),
-            201,
+        $profile = $this->profileService->submitVolunteerProfile(
+            $request->user(),
+            $data,
+            $data['submit'],
         );
+
+        return response()->json($profile, $data['submit'] ? 201 : 200);
+    }
+
+    public function uploadVolunteerPhoto(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'photo' => ['required', 'image', 'max:512'],
+        ]);
+
+        return response()->json($this->profileService->updateVolunteerPhoto($request->user(), $data['photo']));
+    }
+
+    public function deleteVolunteerCertificate(Request $request, VolunteerCertificate $certificate): JsonResponse
+    {
+        abort_unless($request->user()->volunteerProfile?->id === $certificate->volunteer_profile_id, 404);
+        $this->profileService->deleteVolunteerCertificate($certificate);
+
+        return response()->json(['message' => 'Certificate deleted.']);
+    }
+
+    public function downloadVolunteerCertificate(Request $request, VolunteerCertificate $certificate)
+    {
+        abort_unless($request->user()->volunteerProfile?->id === $certificate->volunteer_profile_id, 404);
+
+        return Storage::disk('local')->download($certificate->stored_path, $certificate->original_name);
     }
 
     public function updateBeneficiary(Request $request): JsonResponse

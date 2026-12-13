@@ -209,12 +209,13 @@ export function formatShortDate(iso: string): string {
   });
 }
 
-export async function fetchLiveAtlasCampaigns(): Promise<AtlasCampaign[]> {
+export async function fetchLiveAtlasCampaigns(useFallback = true): Promise<AtlasCampaign[]> {
   try {
     const apiCampaigns = await apiRequest<ApiCampaign[]>("/api/campaigns");
-    if (!Array.isArray(apiCampaigns) || apiCampaigns.length === 0) {
-      return getAtlasCampaigns();
+    if (!Array.isArray(apiCampaigns)) {
+      throw new Error("The campaigns service returned an invalid response.");
     }
+    if (apiCampaigns.length === 0) return useFallback ? getAtlasCampaigns() : [];
     const categories = getAtlasCategories();
     const fallbackByType = {
       donation: "/images/volunteering.jpg",
@@ -292,7 +293,8 @@ export async function fetchLiveAtlasCampaigns(): Promise<AtlasCampaign[]> {
 
       return out;
     });
-  } catch {
-    return getAtlasCampaigns();
+  } catch (error) {
+    if (useFallback) return getAtlasCampaigns();
+    throw error;
   }
 }

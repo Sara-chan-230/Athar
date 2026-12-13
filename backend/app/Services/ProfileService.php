@@ -5,10 +5,14 @@ namespace App\Services;
 use App\Models\BeneficiaryProfile;
 use App\Models\DistributorProfile;
 use App\Models\HelperProfile;
+use App\Models\Language;
+use App\Models\Skill;
 use App\Models\User;
 use App\Models\VolunteerCertificate;
 use App\Models\VolunteerProfile;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ProfileService
 {
@@ -33,7 +37,13 @@ class ProfileService
         return [
             'user' => $user->load(['roles', 'city']),
             'helper_profile' => $user->helperProfile,
-            'volunteer_profile' => $user->volunteerProfile?->load(['skills', 'languages', 'certificates']),
+            'volunteer_profile' => $user->volunteerProfile?->load([
+                'city',
+                'skills',
+                'languages',
+                'certificates',
+                'statusHistories' => fn ($query) => $query->latest(),
+            ]),
             'beneficiary_profile' => $user->beneficiaryProfile,
             'distributor_profile' => $user->distributorProfile?->load('city'),
         ];
@@ -47,6 +57,19 @@ class ProfileService
             'phone' => $data['phone'] ?? $user->phone,
             'city_id' => array_key_exists('city_id', $data) ? $data['city_id'] : $user->city_id,
         ]);
+
+        return $user->refresh();
+    }
+
+    public function updateAvatar(User $user, UploadedFile $file): User
+    {
+        $path = $file->storePublicly('avatars', 'public');
+        $previousPath = $user->avatar_path;
+        $user->update(['avatar_path' => $path]);
+
+        if ($previousPath && str_starts_with($previousPath, 'avatars/')) {
+            Storage::disk('public')->delete($previousPath);
+        }
 
         return $user->refresh();
     }
@@ -66,42 +89,79 @@ class ProfileService
         return $profile->refresh();
     }
 
-    public function submitVolunteerProfile(User $user, array $data): VolunteerProfile
+    public function submitVolunteerProfile(User $user, array $data, bool $submit = true): VolunteerProfile
     {
-        return DB::transaction(function () use ($user, $data): VolunteerProfile {
+        return DB::transaction(function () use ($user, $data, $submit): VolunteerProfile {
             $profile = $user->volunteerProfile()->firstOrCreate(
                 ['user_id' => $user->id],
                 ['status' => 'not_started'],
             );
-            $profile->update([
-                'date_of_birth' => $data['date_of_birth'] ?? $profile->date_of_birth,
-                'gender' => $data['gender'] ?? $profile->gender,
-                'city_id' => $data['city_id'] ?? $profile->city_id,
-                'address' => $data['address'] ?? $profile->address,
-                'blood_type' => $data['blood_type'] ?? $profile->blood_type,
-                'emergency_contact_name' => $data['emergency_contact_name'] ?? null,
-                'emergency_contact_phone' => $data['emergency_contact_phone'] ?? null,
-                'emergency_contact_relationship' => $data['emergency_contact_relationship'] ?? null,
-                'medical_conditions' => $data['medical_conditions'] ?? null,
-                'allergies' => $data['allergies'] ?? null,
-                'accessibility_needs' => $data['accessibility_needs'] ?? null,
-                'has_experience' => $data['has_experience'] ?? false,
-                'experience_description' => $data['experience_description'] ?? null,
-                'availability' => $data['availability'] ?? null,
-                'preferred_time_slots' => $data['preferred_time_slots'] ?? null,
-                'preferred_locations' => $data['preferred_locations'] ?? null,
-                'preferred_categories' => $data['preferred_categories'] ?? null,
-                'other_category' => $data['other_category'] ?? null,
-                'language_preferences' => $data['languages'] ?? null,
-                'other_skill' => $data['other_skill'] ?? null,
-                'other_language' => $data['other_language'] ?? null,
-                'max_travel_distance_km' => $data['max_travel_distance_km'] ?? null,
-                'has_transportation' => $data['has_transportation'] ?? false,
-                'status' => 'pending_review',
-            ]);
+            $fields = [
+                'date_of_birth', 'gender', 'city_id', 'address', 'blood_type',
+                'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
+                'medical_conditions', 'allergies', 'accessibility_needs', 'has_experience',
+                'experience_description', 'availability', 'preferred_time_slots', 'preferred_locations',
+                'preferred_categories', 'other_category', 'other_skill', 'other_language',
+                'max_travel_distance_km', 'has_transportation',
+            ];
+            $updates = [];
+            foreach ($fields as $field) {
+                if (array_key_exists($field, $data)) {
+                    $updates[$field] = $data[$field];
+                }
+            }
+            if (array_key_exists('preferred_categories', $data)) {
+                $updates['preferred_categories'] = array_values(array_filter(
+                    $data['preferred_categories'],
+                    fn (string $category) => $category !== 'Other',
+                ));
+            }
+            $updates['language_preferences'] = array_key_exists('languages', $data)
+                ? array_values(array_filter($data['languages'], fn (string $language) => $language !== 'Other'))
+                : $profile->language_preferences;
+            $updates['status'] = $submit ? 'pending_review' : 'in_progress';
+            $profile->update($updates);
 
-            return $profile->refresh();
+            if (array_key_exists('skills', $data)) {
+                $skillIds = collect($data['skills'])
+                    ->reject(fn (string $name) => $name === 'Other')
+                    ->map(fn (string $name) => Skill::firstOrCreate(['name' => $name])->id)
+                    ->all();
+                $profile->skills()->sync($skillIds);
+            }
+            if (array_key_exists('languages', $data)) {
+                $languageIds = collect($data['languages'])
+                    ->reject(fn (string $name) => $name === 'Other')
+                    ->map(fn (string $name) => Language::firstOrCreate(['name' => $name])->id)
+                    ->all();
+                $profile->languages()->sync($languageIds);
+            }
+
+            return $profile->refresh()->load(['city', 'skills', 'languages', 'certificates']);
         });
+    }
+
+    public function updateVolunteerPhoto(User $user, UploadedFile $file): VolunteerProfile
+    {
+        $profile = $user->volunteerProfile()->firstOrCreate(
+            ['user_id' => $user->id],
+            ['status' => 'not_started'],
+        );
+        $path = $file->storePublicly('volunteer-photos', 'public');
+        $previousPath = $profile->photo_path;
+        $profile->update(['photo_path' => $path]);
+
+        if ($previousPath && str_starts_with($previousPath, 'volunteer-photos/')) {
+            Storage::disk('public')->delete($previousPath);
+        }
+
+        return $profile->refresh();
+    }
+
+    public function deleteVolunteerCertificate(VolunteerCertificate $certificate): void
+    {
+        Storage::disk('local')->delete($certificate->stored_path);
+        $certificate->delete();
     }
 
     public function updateBeneficiary(User $user, array $data): BeneficiaryProfile
@@ -145,6 +205,14 @@ class ProfileService
     public function updateDistributorPreferences(User $user, array $data): array
     {
         $user->update(['notification_preferences' => $data]);
+
+        return $user->refresh()->notification_preferences;
+    }
+
+    public function updateHelperPreferences(User $user, array $data): array
+    {
+        $preferences = array_merge($user->notification_preferences ?? [], $data);
+        $user->update(['notification_preferences' => $preferences]);
 
         return $user->refresh()->notification_preferences;
     }
