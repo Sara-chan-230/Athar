@@ -37,6 +37,15 @@ class DatabaseArchitectureTest extends TestCase
             ->assertJsonFragment(['currency' => 'MAD']);
     }
 
+    public function test_csrf_cookie_allows_the_frontend_origin(): void
+    {
+        $this->withHeader('Origin', 'http://localhost:5173')
+            ->get('/sanctum/csrf-cookie')
+            ->assertNoContent()
+            ->assertHeader('Access-Control-Allow-Origin', 'http://localhost:5173')
+            ->assertHeader('Access-Control-Allow-Credentials', 'true');
+    }
+
     public function test_seed_is_idempotent(): void
     {
         $this->seed();
@@ -64,6 +73,27 @@ class DatabaseArchitectureTest extends TestCase
         $this->getJson('/api/profile')
             ->assertOk()
             ->assertJsonFragment(['email' => 'helper.preview@athar.test']);
+    }
+
+    public function test_helper_registration_creates_an_account_and_profile(): void
+    {
+        $this->postJson('/api/register', [
+            'role' => 'helper',
+            'full_name' => 'Test Helper',
+            'email' => 'new-helper@example.test',
+            'password' => 'secure-password-123',
+            'phone' => '+212600000000',
+            'city' => 'Rabat',
+            'helper_type' => 'individual',
+        ])->assertCreated()
+            ->assertJsonPath('user.email', 'new-helper@example.test')
+            ->assertJsonPath('user.role', 'helper');
+
+        $userId = DB::table('users')->where('email', 'new-helper@example.test')->value('id');
+        $this->assertDatabaseHas('helper_profiles', [
+            'user_id' => $userId,
+            'helper_type' => 'individual',
+        ]);
     }
 
     public function test_internal_login_rejects_public_helper_role(): void

@@ -5,8 +5,11 @@ namespace App\Services;
 use App\Models\Distribution;
 use App\Models\DistributionIssue;
 use App\Models\DistributionStatusHistory;
+use App\Models\DistributionProof;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DistributionService
 {
@@ -19,7 +22,19 @@ class DistributionService
 
         return Distribution::query()
             ->where('distributor_id', $profile->id)
-            ->with(['items', 'statusHistories', 'proofs', 'validation', 'issues'])
+            ->with([
+                'items',
+                'statusHistories',
+                'proofs',
+                'validation',
+                'issues',
+                'city',
+                'region',
+                'campaign',
+                'aidRequest',
+                'beneficiaryProfile.user',
+                'distributor.user',
+            ])
             ->latest('scheduled_at')
             ->get();
     }
@@ -77,35 +92,94 @@ class DistributionService
         });
     }
 
-    public function uploadProof(Distribution $distribution, User $actor, array $data): void
+    public function uploadProof(Distribution $distribution, User $actor, array $data): Distribution
     {
-        if (! $actor->distributorProfile ||
-            $distribution->distributor_id !== $actor->distributorProfile->id) {
-            abort(403, 'This distribution is not assigned to your account.');
-        }
+        $this->ensureAssignedTo($distribution, $actor);
         if (! in_array($distribution->status, ['in_progress', 'delivered'], true)) {
             abort(422, 'Proof can only be submitted after pickup and during or after delivery.');
         }
         $file = $data['proof'];
         $path = $file->store('distribution-proofs', 'local');
-        $distribution->proofs()->create([
-            'uploaded_by' => $actor->id,
-            'original_name' => $file->getClientOriginalName(),
-            'stored_path' => $path,
-            'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
-            'file_size' => $file->getSize(),
-            'proof_type' => $data['proof_type'] ?? 'delivery',
+        return DB::transaction(function () use ($distribution, $actor, $data, $file, $path): Distribution {
+            $previous = $distribution->status;
+            $distribution->proofs()->create([
+                'uploaded_by' => $actor->id,
+                'original_name' => $file->getClientOriginalName(),
+                'stored_path' => $path,
+                'mime_type' => $file->getMimeType() ?: 'application/octet-stream',
+                'file_size' => $file->getSize(),
+                'proof_type' => $data['proof_type'] ?? 'delivery',
+            ]);
+            $distribution->update([
+                'status' => 'awaiting_validation',
+                'progress_percentage' => 92,
+                'note' => $data['note'] ?? $distribution->note,
+            ]);
+            DistributionStatusHistory::create([
+                'distribution_id' => $distribution->id,
+                'actor_id' => $actor->id,
+                'previous_status' => $previous,
+                'new_status' => 'awaiting_validation',
+                'note' => $data['note'] ?? null,
+            ]);
+
+            return $distribution->refresh()->load(['items', 'proofs', 'statusHistories', 'validation', 'issues']);
+        });
+    }
+
+    public function updateItems(Distribution $distribution, User $actor, array $data): Distribution
+    {
+        $this->ensureAssignedTo($distribution, $actor);
+        if ($distribution->status !== 'in_progress') {
+            abort(422, 'Delivered quantities can only be updated while a delivery is in progress.');
+        }
+
+        return DB::transaction(function () use ($distribution, $data): Distribution {
+            foreach ($data['items'] as $itemData) {
+                $item = $distribution->items()->whereKey($itemData['id'])->firstOrFail();
+                if ($itemData['delivered_quantity'] > $item->expected_quantity) {
+                    abort(422, "Delivered quantity for {$item->name} cannot exceed the expected quantity.");
+                }
+                $item->update(['delivered_quantity' => $itemData['delivered_quantity']]);
+            }
+
+            return $distribution->refresh()->load('items');
+        });
+    }
+
+    public function downloadProof(
+        Distribution $distribution,
+        DistributionProof $proof,
+        User $actor,
+    ): StreamedResponse {
+        $this->ensureAssignedTo($distribution, $actor);
+        $proof = $distribution->proofs()->whereKey($proof->id)->firstOrFail();
+
+        return Storage::disk('local')->download($proof->stored_path, $proof->original_name, [
+            'Content-Type' => $proof->mime_type,
         ]);
-        $distribution->update(['status' => 'awaiting_validation', 'progress_percentage' => 92]);
     }
 
     public function reportIssue(Distribution $distribution, User $actor, array $data): DistributionIssue
     {
-        if (! $actor->distributorProfile ||
-            $distribution->distributor_id !== $actor->distributorProfile->id) {
-            abort(403, 'This distribution is not assigned to your account.');
+        $this->ensureAssignedTo($distribution, $actor);
+        if (! in_array($distribution->status, ['assigned', 'accepted', 'picked_up', 'in_progress', 'issue'], true)) {
+            abort(422, 'An issue cannot be reported for a completed or validating distribution.');
         }
-        $distribution->update(['status' => 'issue']);
+        $previous = $distribution->status;
+        $distribution->update([
+            'status' => 'issue',
+            'note' => $data['description'],
+        ]);
+        if ($previous !== 'issue') {
+            DistributionStatusHistory::create([
+                'distribution_id' => $distribution->id,
+                'actor_id' => $actor->id,
+                'previous_status' => $previous,
+                'new_status' => 'issue',
+                'note' => $data['description'],
+            ]);
+        }
 
         return $distribution->issues()->create([
             'reported_by' => $actor->id,
@@ -113,6 +187,14 @@ class DistributionService
             'description' => $data['description'],
             'status' => 'open',
         ]);
+    }
+
+    private function ensureAssignedTo(Distribution $distribution, User $actor): void
+    {
+        if (! $actor->distributorProfile ||
+            $distribution->distributor_id !== $actor->distributorProfile->id) {
+            abort(403, 'This distribution is not assigned to your account.');
+        }
     }
 
     public function validate(Distribution $distribution, User $admin, array $data): Distribution

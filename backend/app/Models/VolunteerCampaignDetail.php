@@ -10,4 +10,12 @@ class VolunteerCampaignDetail extends Model
 {
     /** @use HasFactory<VolunteerCampaignDetailFactory> */
     use HasFactory;
+
+    protected $fillable = [
+        'campaign_id',
+        'requirements',
+        'minimum_age',
+        'minimum_interval_days',
+        'requires_approval',
+    ];
 }

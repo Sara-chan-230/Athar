@@ -71,7 +71,7 @@ export default function DonationsAdminPage() {
   const triggerRefund = (donation: DonationRecord) => {
     setConfirmReq({
       title: `Simulate refund for ${donation.reference}?`,
-      message: `Marks ${money(donation.amount)} from ${donation.donorName} as Refunded locally. No real payment gateway transaction occurs in this frontend prototype.`,
+      message: `Records a refund for ${money(donation.amount)} from ${donation.donorName}. This records the administrative outcome; it does not initiate a payment-gateway transfer.`,
       confirmLabel: "Record simulated refund",
       tone: "danger",
       icon: "alert",

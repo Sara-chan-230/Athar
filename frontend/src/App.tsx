@@ -1,4 +1,5 @@
-import { Route, Routes } from "react-router-dom";
+import { type ReactNode } from "react";
+import { Navigate, Route, Routes } from "react-router-dom";
 import PageTransition from "./components/ui/PageTransition";
 import Home from "./pages/Home";
 import AboutPage from "./pages/AboutPage";
@@ -16,6 +17,13 @@ import DistributorEntry from "./distributor/DistributorEntry";
 import HelperEntry from "./helper/HelperEntry";
 import BeneficiaryEntry from "./beneficiary/BeneficiaryEntry";
 import DonationPage from "./pages/DonationPage";
+import { useAuthUser } from "./hooks/useAuthUser";
+import { getDashboardPath } from "./services/authService";
+
+function GuestOnly({ children }: { children: ReactNode }) {
+  const user = useAuthUser();
+  return user ? <Navigate to={getDashboardPath(user.role)} replace /> : children;
+}
 
 export default function App() {
   return (
@@ -28,9 +36,9 @@ export default function App() {
           <Route path="/contact" element={<ContactPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/terms" element={<TermsPage />} />
-          <Route path="/login" element={<AuthPage initialMode="login" />} />
-          <Route path="/register" element={<AuthPage initialMode="register" />} />
-          <Route path="/internal/login" element={<InternalLoginPage />} />
+          <Route path="/login" element={<GuestOnly><AuthPage initialMode="login" /></GuestOnly>} />
+          <Route path="/register" element={<GuestOnly><AuthPage initialMode="register" /></GuestOnly>} />
+          <Route path="/internal/login" element={<GuestOnly><InternalLoginPage /></GuestOnly>} />
           <Route path="/campaigns" element={<CampaignsPage />} />
           <Route path="/donate/:campaignId" element={<DonationPage />} />
           <Route path="/community" element={<CommunityPage />} />

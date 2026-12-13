@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, Eye, EyeOff } from "lucide-react";
 import { loginUser, persistAuthUser, type AuthUser } from "../../services/authService";
+import { useToast } from "../../context/ToastContext";
 
 function returnPath(state: unknown): string | null {
   if (!state || typeof state !== "object" || !("from" in state)) return null;
@@ -30,6 +31,7 @@ export default function LoginForm({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const location = useLocation();
   const navigate = useNavigate();
+  const toast = useToast();
   const continueTo = returnPath(location.state);
 
   const handleSubmit = async (e: FormEvent) => {
@@ -46,6 +48,7 @@ export default function LoginForm({
         city: "",
       };
       persistAuthUser(sessionUser, remember);
+      toast.success(`Welcome back, ${sessionUser.full_name}`, res.message || `Signed in as ${sessionUser.role}.`);
       if (sessionUser.role === "helper") {
         const donationReturn = continueTo && /^\/donate\/[a-zA-Z0-9-]+(?:\?.*)?$/.test(continueTo)
           ? continueTo
@@ -68,7 +71,9 @@ export default function LoginForm({
       setSuccessMsg(res.message);
       onFocusField();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to sign in.");
+      const msg = err instanceof Error ? err.message : "Unable to sign in.";
+      setError(msg);
+      toast.error("Sign in failed", msg);
     } finally {
       setLoading(false);
     }

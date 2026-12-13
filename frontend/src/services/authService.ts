@@ -1,6 +1,32 @@
 export type UserRole = "admin" | "helper" | "beneficiary" | "distributor";
 export type HelperType = "individual" | "organization";
 
+export function getDashboardPath(role: UserRole): string {
+  switch (role) {
+    case "admin":
+      return "/admin";
+    case "distributor":
+      return "/distributor";
+    case "beneficiary":
+      return "/beneficiary";
+    case "helper":
+      return "/helper";
+  }
+}
+
+export function getProfilePath(role: UserRole): string {
+  switch (role) {
+    case "admin":
+      return "/admin/settings";
+    case "distributor":
+      return "/distributor/profile";
+    case "beneficiary":
+      return "/beneficiary/profile";
+    case "helper":
+      return "/helper/profile";
+  }
+}
+
 export interface LoginPayload {
   email: string;
   password: string;
@@ -35,6 +61,7 @@ export interface RegisterBeneficiaryPayload extends RegisterCommonPayload {
 export type RegisterPayload = RegisterHelperPayload | RegisterBeneficiaryPayload;
 
 export interface AuthUser {
+  id?: number;
   full_name: string;
   email: string;
   role: UserRole;
@@ -52,7 +79,35 @@ export interface AuthResult {
 }
 
 const API_BASE_URL =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ?? "";
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ??
+  "http://localhost:8000";
+
+async function ensureCsrfCookie(): Promise<void> {
+  if (!API_BASE_URL) return;
+  await fetch(`${API_BASE_URL}/sanctum/csrf-cookie`, {
+    credentials: "include",
+  });
+}
+
+function xsrfHeaders(): Record<string, string> {
+  if (typeof document === "undefined") return {};
+  const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]+)/);
+  if (!match?.[1]) return {};
+  return { "X-XSRF-TOKEN": decodeURIComponent(match[1]) };
+}
+
+export async function apiJson(path: string, init: RequestInit = {}): Promise<Response> {
+  if (init.method && init.method !== "GET") await ensureCsrfCookie();
+  return fetch(`${API_BASE_URL}${path}`, {
+    credentials: "include",
+    ...init,
+    headers: {
+      Accept: "application/json",
+      ...xsrfHeaders(),
+      ...(init.headers ?? {}),
+    },
+  });
+}
 
 interface AuthApiResponse {
   message?: string;
@@ -79,6 +134,7 @@ function parseAuthUser(value: unknown): AuthUser | undefined {
   }
 
   return {
+    id: typeof user.id === "number" ? user.id : undefined,
     full_name: fullName,
     email: user.email,
     role,
@@ -95,7 +151,7 @@ function parseAuthUser(value: unknown): AuthUser | undefined {
 
 export async function loginUser(payload: LoginPayload): Promise<AuthResult> {
   if (API_BASE_URL) {
-    const res = await fetch(`${API_BASE_URL}/api/login`, {
+    const res = await apiJson("/api/login", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       credentials: "include",
@@ -159,7 +215,20 @@ export function isInternalAuthPreview(): boolean {
 
 export async function loginInternalUser(payload: LoginPayload): Promise<AuthResult> {
   if (API_BASE_URL) {
-    const result = await loginUser(payload);
+    const res = await apiJson("/api/internal/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = (await res.json().catch(() => ({}))) as AuthApiResponse;
+    if (!res.ok) {
+      throw new Error(data.message || "We couldn't verify this account for internal access.");
+    }
+    const result: AuthResult = {
+      ok: true,
+      message: data.message || "Signed in to Athar internal operations.",
+      user: parseAuthUser(data.user),
+    };
     const user = result.user;
     if (!user || (user.role !== "admin" && user.role !== "distributor")) {
       throw new Error("We couldn't verify this account for internal access. Check your credentials or contact support.");
@@ -183,7 +252,16 @@ export async function loginInternalUser(payload: LoginPayload): Promise<AuthResu
 
 export async function requestInternalPasswordReset(email: string): Promise<string> {
   if (API_BASE_URL) {
-    throw new Error("Password recovery isn't configured here yet. Contact your system administrator.");
+    const res = await apiJson("/api/password/forgot", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email }),
+    });
+    const data = (await res.json().catch(() => ({}))) as AuthApiResponse;
+    if (!res.ok) {
+      throw new Error(data.message || "Could not request password recovery.");
+    }
+    return data.message || "If an eligible account is registered, recovery instructions have been sent.";
   }
 
   await new Promise((resolve) => setTimeout(resolve, 450));
@@ -214,17 +292,21 @@ export async function registerUser(payload: RegisterPayload): Promise<AuthResult
       if (payload.national_id) formData.append("national_id", payload.national_id);
     }
 
-    const res = await fetch(`${API_BASE_URL}/api/register`, {
+    const res = await apiJson("/api/register", {
       method: "POST",
       headers: { Accept: "application/json" },
       credentials: "include",
       body: formData,
     });
-    const data = (await res.json().catch(() => ({}))) as { message?: string };
+    const data = (await res.json().catch(() => ({}))) as AuthApiResponse;
     if (!res.ok) {
       throw new Error(data.message || "Could not complete registration.");
     }
-    return { ok: true, message: data.message || "Account created." };
+    return {
+      ok: true,
+      message: data.message || "Account created.",
+      user: parseAuthUser(data.user),
+    };
   }
 
   await new Promise((r) => setTimeout(r, 650));
@@ -259,14 +341,42 @@ export function getAuthUser(): AuthUser | null {
 
 export function persistAuthUser(user: AuthUser, remember: boolean): void {
   const raw = JSON.stringify(user);
+  localStorage.setItem(SESSION_KEY, raw);
   sessionStorage.setItem(SESSION_KEY, raw);
-  if (remember) localStorage.setItem(SESSION_KEY, raw);
-  else localStorage.removeItem(SESSION_KEY);
+  void remember;
   window.dispatchEvent(new Event("athar-auth-change"));
 }
 
-export function clearAuthUser(): void {
+export async function clearAuthUser(): Promise<void> {
   sessionStorage.removeItem(SESSION_KEY);
   localStorage.removeItem(SESSION_KEY);
   window.dispatchEvent(new Event("athar-auth-change"));
+  if (API_BASE_URL) {
+    try {
+      await apiJson("/api/logout", { method: "POST" });
+    } catch {
+      // Clear local state even if the backend is temporarily unavailable.
+    }
+  }
+}
+
+export async function syncAuthSession(): Promise<AuthUser | null> {
+  if (!API_BASE_URL) return getAuthUser();
+  try {
+    const res = await apiJson("/api/user");
+    if (!res.ok) {
+      clearAuthUser();
+      return null;
+    }
+    const data = (await res.json()) as AuthApiResponse;
+    const user = parseAuthUser(data.user);
+    if (!user) {
+      clearAuthUser();
+      return null;
+    }
+    persistAuthUser(user, true);
+    return user;
+  } catch {
+    return getAuthUser();
+  }
 }

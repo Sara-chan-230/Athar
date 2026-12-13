@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('helper_profiles', function (Blueprint $table) {
+        $this->createIfMissing('helper_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->string('helper_type', 20);
@@ -18,7 +18,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('volunteer_profiles', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('city_id')->nullable()->constrained()->nullOnDelete();
@@ -45,7 +45,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('volunteer_profile_status_histories', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_profile_status_histories', function (Blueprint $table) {
             $table->id();
             $table->foreignId('volunteer_profile_id')->constrained()->cascadeOnDelete();
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
@@ -55,7 +55,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('volunteer_skill', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_skill', function (Blueprint $table) {
             $table->id();
             $table->foreignId('volunteer_profile_id')->constrained()->cascadeOnDelete();
             $table->foreignId('skill_id')->constrained()->cascadeOnDelete();
@@ -63,7 +63,7 @@ return new class extends Migration
             $table->unique(['volunteer_profile_id', 'skill_id']);
         });
 
-        Schema::create('volunteer_language', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_language', function (Blueprint $table) {
             $table->id();
             $table->foreignId('volunteer_profile_id')->constrained()->cascadeOnDelete();
             $table->foreignId('language_id')->constrained()->cascadeOnDelete();
@@ -71,7 +71,7 @@ return new class extends Migration
             $table->unique(['volunteer_profile_id', 'language_id']);
         });
 
-        Schema::create('volunteer_certificates', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_certificates', function (Blueprint $table) {
             $table->id();
             $table->foreignId('volunteer_profile_id')->constrained()->cascadeOnDelete();
             $table->foreignId('verified_by')->nullable()->constrained('users')->nullOnDelete();
@@ -85,7 +85,7 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('beneficiary_profiles', function (Blueprint $table) {
+        $this->createIfMissing('beneficiary_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('city_id')->nullable()->constrained()->nullOnDelete();
@@ -99,9 +99,11 @@ return new class extends Migration
             $table->softDeletes();
         });
 
-        Schema::create('beneficiary_verification_histories', function (Blueprint $table) {
+        $this->createIfMissing('beneficiary_verification_histories', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('beneficiary_profile_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('beneficiary_profile_id');
+            $table->foreign('beneficiary_profile_id', 'bvh_beneficiary_profile_foreign')
+                ->references('id')->on('beneficiary_profiles')->cascadeOnDelete();
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('previous_status', 30)->nullable();
             $table->string('new_status', 30);
@@ -109,7 +111,10 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create('distributor_profiles', function (Blueprint $table) {
+        $this->ensureForeignKey('beneficiary_verification_histories', 'beneficiary_profile_id', 'bvh_beneficiary_profile_foreign', 'beneficiary_profiles');
+        $this->ensureForeignKey('beneficiary_verification_histories', 'actor_id', 'bvh_actor_foreign', 'users', 'null');
+
+        $this->createIfMissing('distributor_profiles', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->unique()->constrained()->cascadeOnDelete();
             $table->foreignId('city_id')->nullable()->constrained()->nullOnDelete();
@@ -127,5 +132,30 @@ return new class extends Migration
         foreach (['distributor_profiles', 'beneficiary_verification_histories', 'beneficiary_profiles', 'volunteer_certificates', 'volunteer_language', 'volunteer_skill', 'volunteer_profile_status_histories', 'volunteer_profiles', 'helper_profiles'] as $tableName) {
             Schema::dropIfExists($tableName);
         }
+    }
+
+    private function createIfMissing(string $table, \Closure $definition): void
+    {
+        if (! Schema::hasTable($table)) {
+            Schema::create($table, $definition);
+        }
+    }
+
+    private function ensureForeignKey(string $tableName, string $column, string $name, string $referencedTable, string $onDelete = 'cascade'): void
+    {
+        foreach (Schema::getForeignKeys($tableName) as $foreignKey) {
+            if (in_array($column, $foreignKey['columns'], true)) {
+                return;
+            }
+        }
+
+        Schema::table($tableName, function (Blueprint $table) use ($column, $name, $referencedTable, $onDelete) {
+            $foreignKey = $table->foreign($column, $name)->references('id')->on($referencedTable);
+            if ($onDelete === 'null') {
+                $foreignKey->nullOnDelete();
+            } else {
+                $foreignKey->cascadeOnDelete();
+            }
+        });
     }
 };

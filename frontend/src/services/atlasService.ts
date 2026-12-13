@@ -3,6 +3,9 @@ import campaignsData from "../data/atlas/campaigns.json";
 import sessionsData from "../data/atlas/sessions.json";
 import participationsData from "../data/atlas/participations.json";
 import { getDemoDonations } from "./demoDonationStore";
+import { apiRequest } from "./apiClient";
+import type { Campaign as ApiCampaign } from "./campaignsService";
+import { getMoroccoMapLocation } from "./moroccoCitiesService";
 
 export interface AtlasCategory {
   id: number;
@@ -204,4 +207,92 @@ export function formatShortDate(iso: string): string {
     day: "numeric",
     year: "numeric",
   });
+}
+
+export async function fetchLiveAtlasCampaigns(): Promise<AtlasCampaign[]> {
+  try {
+    const apiCampaigns = await apiRequest<ApiCampaign[]>("/api/campaigns");
+    if (!Array.isArray(apiCampaigns) || apiCampaigns.length === 0) {
+      return getAtlasCampaigns();
+    }
+    const categories = getAtlasCategories();
+    const fallbackByType = {
+      donation: "/images/volunteering.jpg",
+      volunteer: "/images/health.jpg",
+    };
+
+    return apiCampaigns.map((c) => {
+      const type: AtlasCampaignType =
+        c.type === "donation" ? "donation" : "volunteering";
+      const matchedCat =
+        categories.find(
+          (cat) =>
+            cat.id === Number(c.category_id) ||
+            cat.name.toLowerCase() === String(c.category).toLowerCase(),
+        ) ?? categories[0];
+      const city = c.city || "Tangier";
+      const geo =
+        CITY_BY_SLUG[c.slug ?? ""] ??
+        (() => {
+          const loc = getMoroccoMapLocation(city);
+          return loc ? { city, x: loc.mapX, z: loc.mapZ } : { city, x: 0.1, z: 0.15 };
+        })();
+
+      const sessions: AtlasSession[] = Array.isArray(c.sessions)
+        ? c.sessions.map((s) => ({
+            id: Number(s.id),
+            campaign_id: Number(s.campaign_id),
+            title: s.title,
+            location: s.location,
+            city: s.city || city,
+            starts_at: s.starts_at,
+            ends_at: s.ends_at,
+            capacity: Number(s.capacity),
+            status: s.status,
+            participations_count: Number(s.participations_count ?? 0),
+          }))
+        : [];
+
+      const out: AtlasCampaign = {
+        id: Number(c.id),
+        created_by: 1,
+        category_id: matchedCat.id,
+        category: matchedCat,
+        type,
+        title: c.title,
+        organizer_name: c.organizer_name ?? "Athar Community Team",
+        slug: c.slug ?? `campaign-${c.id}`,
+        summary: c.summary ?? c.impactNote ?? c.description,
+        description: c.description,
+        cover_image: encodeURI(c.imagePath || fallbackByType[c.type]),
+        status: "active",
+        is_featured: Boolean(c.is_featured),
+        starts_at: c.starts_at ?? new Date().toISOString(),
+        ends_at: c.ends_at ?? new Date(Date.now() + 30 * 86400000).toISOString(),
+        created_at: c.created_at ?? new Date().toISOString(),
+        updated_at: c.updated_at ?? new Date().toISOString(),
+        city,
+        mapCoords: { x: geo.x, z: geo.z },
+        sessions,
+      };
+
+      if (type === "donation") {
+        out.goal_amount = Number(c.goalAmount ?? 0);
+        out.collected_amount = Number(c.raisedAmount ?? 0);
+        out.demo_donation_count = Number(c.demoDonationCount ?? 0);
+        out.demo_collected_amount = out.collected_amount;
+        out.currency = c.currency ?? "MAD";
+        out.progress_pct = Number(c.progressPct ?? 0);
+      } else {
+        out.requirements = c.requirements ?? "Verified Athar helper volunteer profile.";
+        out.min_age = Number(c.min_age ?? 18);
+        out.min_interval_days = Number(c.min_interval_days ?? 7);
+        out.requires_approval = Boolean(c.requires_approval ?? true);
+      }
+
+      return out;
+    });
+  } catch {
+    return getAtlasCampaigns();
+  }
 }

@@ -12,7 +12,7 @@ class CommunityService
     public function paginate(array $filters, int $perPage = 4): LengthAwarePaginator
     {
         $query = CommunityPost::query()
-            ->with(['category', 'media', 'author'])
+            ->with(['category', 'media', 'author', 'comments.author'])
             ->where('status', 'published');
 
         if (! empty($filters['category'])) {
@@ -35,7 +35,7 @@ class CommunityService
             abort(404);
         }
 
-        return $post->load(['category', 'media', 'author']);
+        return $post->load(['category', 'media', 'author', 'comments.author']);
     }
 
     public function like(CommunityPost $post, User $user): array
@@ -91,6 +91,16 @@ class CommunityService
                 ? $post->likes()->where('user_id', $user->id)->exists()
                 : false,
             'status' => $post->status,
+            'comments' => $post->comments
+                ->where('status', 'published')
+                ->values()
+                ->map(fn ($c): array => [
+                    'id' => (string) $c->id,
+                    'author' => $c->author?->name ?? 'Community member',
+                    'content' => $c->content,
+                    'createdAt' => $c->created_at?->toIso8601String(),
+                ])
+                ->all(),
         ];
     }
 }

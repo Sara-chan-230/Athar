@@ -6,6 +6,7 @@ use Database\Factories\VolunteerApplicationFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class VolunteerApplication extends Model
 {
@@ -31,5 +32,10 @@ class VolunteerApplication extends Model
     public function session(): BelongsTo
     {
         return $this->belongsTo(VolunteerSession::class, 'session_id');
+    }
+
+    public function statusHistories(): HasMany
+    {
+        return $this->hasMany(VolunteerApplicationStatusHistory::class, 'volunteer_application_id');
     }
 }

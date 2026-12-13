@@ -2,20 +2,31 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AidCategory;
+use App\Models\AidDocument;
 use App\Models\AidRequest;
 use App\Models\BeneficiaryProfile;
 use App\Models\Campaign;
+use App\Models\CampaignCategory;
+use App\Models\City;
+use App\Models\CommunityCategory;
+use App\Models\CommunityComment;
 use App\Models\CommunityPost;
 use App\Models\Distribution;
+use App\Models\DocumentCategory;
 use App\Models\Donation;
+use App\Models\Region;
 use App\Models\User;
 use App\Models\VolunteerApplication;
+use App\Models\VolunteerCertificate;
 use App\Models\VolunteerProfile;
+use App\Models\VolunteerSession;
 use App\Services\AdminService;
 use App\Services\AidService;
 use App\Services\DistributionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class AdminController extends Controller
 {
@@ -25,14 +36,40 @@ class AdminController extends Controller
         private readonly DistributionService $distributionService,
     ) {}
 
+    public function meta(): JsonResponse
+    {
+        return response()->json([
+            'campaign_categories' => CampaignCategory::orderBy('id')->get(),
+            'aid_categories' => AidCategory::orderBy('id')->get(),
+            'document_categories' => DocumentCategory::orderBy('id')->get(),
+            'community_categories' => CommunityCategory::orderBy('id')->get(),
+            'cities' => City::orderBy('name')->get(),
+            'regions' => Region::orderBy('name')->get(),
+        ]);
+    }
+
     public function dashboard(): JsonResponse
     {
         return response()->json($this->adminService->dashboard());
     }
 
-    public function users(): JsonResponse
+    public function users(Request $request): JsonResponse
     {
-        return response()->json($this->adminService->users());
+        return response()->json($this->adminService->users($this->perPage($request, 50)));
+    }
+
+    public function createUser(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'role' => ['required', 'in:distributor,admin'],
+            'password' => ['required', 'string', 'min:12'],
+        ]);
+
+        return response()->json($this->adminService->createStaffUser($data), 201);
     }
 
     public function updateUser(User $user, Request $request): JsonResponse
@@ -44,11 +81,69 @@ class AdminController extends Controller
         return response()->json($this->adminService->updateUserStatus($user, $data));
     }
 
-    public function campaigns(): JsonResponse
+    public function settings(): JsonResponse
+    {
+        return response()->json($this->adminService->settings());
+    }
+
+    public function updateSettings(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'platformName' => ['required', 'string', 'max:255'],
+            'contactEmail' => ['required', 'email', 'max:255'],
+            'contactPhone' => ['required', 'string', 'max:30'],
+            'hqAddress' => ['required', 'string', 'max:500'],
+            'receiptThankYou' => ['required', 'string', 'max:1000'],
+            'notifyCriticalAid' => ['required', 'boolean'],
+            'notifyModeration' => ['required', 'boolean'],
+        ]);
+
+        return response()->json($this->adminService->updateSettings($data));
+    }
+
+    public function campaigns(Request $request): JsonResponse
     {
         return response()->json(
-            Campaign::query()->with(['category', 'city', 'financialDetails', 'volunteerDetails'])->latest()->paginate(25),
+            Campaign::query()
+                ->with([
+                    'category',
+                    'city',
+                    'financialDetails',
+                    'volunteerDetails',
+                    'sessions' => fn ($query) => $query->withCount([
+                        'applications' => fn ($applications) => $applications->whereIn('status', ['pending', 'approved']),
+                    ]),
+                    'statusHistories',
+                ])
+                ->withCount(['donations', 'sessions'])
+                ->withSum(['donations' => fn ($q) => $q->whereIn('status', ['completed', 'demo'])], 'amount')
+                ->latest()
+                ->paginate($this->perPage($request, 50)),
         );
+    }
+
+    public function updateCampaign(Campaign $campaign, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['sometimes', 'string', 'max:255'],
+            'summary' => ['sometimes', 'string', 'max:500'],
+            'description' => ['sometimes', 'string'],
+            'category_id' => ['sometimes', 'integer', 'exists:campaign_categories,id'],
+            'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'is_featured' => ['sometimes', 'boolean'],
+            'goal_amount' => ['sometimes', 'numeric', 'min:0'],
+            'cover_image_path' => ['sometimes', 'nullable', 'string'],
+            'cover_alt' => ['sometimes', 'nullable', 'string'],
+            'cover_video_path' => ['sometimes', 'nullable', 'string'],
+            'requirements' => ['sometimes', 'nullable', 'string'],
+            'cover_image' => ['sometimes', 'file', 'image', 'max:8192'],
+        ]);
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image_path'] = $request->file('cover_image')->storePublicly('campaign-covers', 'public');
+        }
+
+        return response()->json($this->adminService->updateCampaign($campaign, $data));
     }
 
     public function createCampaign(Request $request): JsonResponse
@@ -56,12 +151,15 @@ class AdminController extends Controller
         $data = $request->validate([
             'category_id' => ['required', 'integer', 'exists:campaign_categories,id'],
             'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
             'summary' => ['required', 'string', 'max:500'],
             'description' => ['required', 'string'],
             'type' => ['required', 'in:financial,volunteer'],
             'status' => ['sometimes', 'in:draft,active,closed,cancelled,archived'],
             'cover_image_path' => ['sometimes', 'nullable', 'string'],
+            'cover_video_path' => ['sometimes', 'nullable', 'string'],
+            'cover_image' => ['sometimes', 'file', 'image', 'max:8192'],
             'cover_alt' => ['sometimes', 'nullable', 'string'],
             'is_featured' => ['sometimes', 'boolean'],
             'starts_at' => ['sometimes', 'nullable', 'date'],
@@ -73,6 +171,9 @@ class AdminController extends Controller
             'minimum_interval_days' => ['sometimes', 'nullable', 'integer', 'min:0'],
             'requires_approval' => ['sometimes', 'boolean'],
         ]);
+        if ($request->hasFile('cover_image')) {
+            $data['cover_image_path'] = $request->file('cover_image')->storePublicly('campaign-covers', 'public');
+        }
 
         return response()->json(
             $this->adminService->createCampaign($data, $request->user()),
@@ -98,10 +199,10 @@ class AdminController extends Controller
         return response()->json(['ok' => true]);
     }
 
-    public function donations(): JsonResponse
+    public function donations(Request $request): JsonResponse
     {
         return response()->json(
-            Donation::query()->with(['campaign', 'user'])->latest('submitted_at')->paginate(25),
+            Donation::query()->with(['campaign', 'user'])->latest('submitted_at')->paginate($this->perPage($request, 25)),
         );
     }
 
@@ -109,13 +210,13 @@ class AdminController extends Controller
     {
         $data = $request->validate(['reason' => ['sometimes', 'nullable', 'string']]);
 
-        return response()->json($this->adminService->refundDonation($donation, $data));
+        return response()->json($this->adminService->refundDonation($donation, $request->user(), $data));
     }
 
-    public function beneficiaries(): JsonResponse
+    public function beneficiaries(Request $request): JsonResponse
     {
         return response()->json(
-            BeneficiaryProfile::query()->with(['user', 'city'])->latest()->paginate(25),
+            BeneficiaryProfile::query()->with(['user', 'city'])->latest()->paginate($this->perPage($request, 25)),
         );
     }
 
@@ -129,10 +230,14 @@ class AdminController extends Controller
         return response()->json($this->adminService->verifyBeneficiary($profile, $request->user(), $data));
     }
 
-    public function volunteers(): JsonResponse
+    public function volunteers(Request $request): JsonResponse
     {
         return response()->json(
-            VolunteerProfile::query()->with(['user', 'skills', 'languages', 'certificates'])->latest()->paginate(25),
+            VolunteerProfile::query()
+                ->whereIn('status', ['pending_review', 'approved', 'changes_requested', 'rejected'])
+                ->with(['user', 'city', 'skills', 'languages', 'certificates'])
+                ->latest()
+                ->paginate($this->perPage($request, 25)),
         );
     }
 
@@ -146,10 +251,20 @@ class AdminController extends Controller
         return response()->json($this->adminService->reviewVolunteer($profile, $request->user(), $data));
     }
 
-    public function applications(): JsonResponse
+    public function downloadVolunteerCertificate(VolunteerCertificate $certificate)
+    {
+        abort_unless(Storage::disk('local')->exists($certificate->stored_path), 404);
+
+        return Storage::disk('local')->download(
+            $certificate->stored_path,
+            $certificate->original_name,
+        );
+    }
+
+    public function applications(Request $request): JsonResponse
     {
         return response()->json(
-            VolunteerApplication::query()->with(['profile.user', 'session.campaign'])->latest('applied_at')->paginate(25),
+            VolunteerApplication::query()->with(['profile.user', 'profile.skills', 'session.campaign.volunteerDetails', 'session.city', 'statusHistories'])->latest('applied_at')->paginate($this->perPage($request, 25)),
         );
     }
 
@@ -172,10 +287,31 @@ class AdminController extends Controller
         return response()->json($this->adminService->markAttendance($application, $data));
     }
 
-    public function aidRequests(): JsonResponse
+    public function updateSession(VolunteerSession $session, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['required', 'in:draft,open,closed,cancelled,completed'],
+        ]);
+
+        return response()->json($this->adminService->updateSession($session, $data));
+    }
+
+    public function verifyAidDocument(AidDocument $document, Request $request): JsonResponse
+    {
+        $data = $request->validate(['verified' => ['required', 'boolean']]);
+
+        return response()->json(
+            $this->adminService->verifyAidDocument($document, $request->user(), $data),
+        );
+    }
+
+    public function aidRequests(Request $request): JsonResponse
     {
         return response()->json(
-            AidRequest::query()->with(['beneficiaryProfile.user', 'category', 'documents', 'statusHistories'])->latest()->paginate(25),
+            AidRequest::query()
+                ->with(['beneficiaryProfile.user', 'beneficiaryProfile.city', 'category', 'documents.category', 'statusHistories', 'responses', 'assignedAdmin'])
+                ->latest()
+                ->paginate($this->perPage($request, 50)),
         );
     }
 
@@ -214,10 +350,12 @@ class AdminController extends Controller
             'campaign_id' => ['sometimes', 'nullable', 'integer', 'exists:campaigns,id'],
             'aid_request_id' => ['sometimes', 'nullable', 'integer', 'exists:aid_requests,id'],
             'region_id' => ['sometimes', 'nullable', 'integer', 'exists:regions,id'],
+            'region' => ['sometimes', 'nullable', 'string', 'max:255'],
             'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
             'title' => ['required', 'string', 'max:255'],
             'location' => ['required', 'string'],
             'recipient_label' => ['required', 'string'],
+            'beneficiary_count' => ['sometimes', 'integer', 'min:1'],
             'scheduled_at' => ['required', 'date'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.name' => ['required', 'string', 'max:255'],
@@ -231,9 +369,9 @@ class AdminController extends Controller
         );
     }
 
-    public function distributions(): JsonResponse
+    public function distributions(Request $request): JsonResponse
     {
-        return response()->json($this->adminService->distributions());
+        return response()->json($this->adminService->distributions($this->perPage($request, 50)));
     }
 
     public function validateDistribution(Distribution $distribution, Request $request): JsonResponse
@@ -248,10 +386,27 @@ class AdminController extends Controller
         );
     }
 
-    public function posts(): JsonResponse
+    public function updateDistribution(Distribution $distribution, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'status' => ['sometimes', 'in:pending,preparing,assigned,in_transit,in_progress,delivered,verified,issue,cancelled'],
+            'note' => ['sometimes', 'nullable', 'string'],
+            'distributor_user_id' => ['sometimes', 'nullable', 'integer', 'exists:users,id'],
+        ]);
+
+        return response()->json(
+            $this->adminService->updateDistribution($distribution, $request->user(), $data),
+        );
+    }
+
+    public function posts(Request $request): JsonResponse
     {
         return response()->json(
-            CommunityPost::query()->with(['author', 'category'])->latest()->paginate(25),
+            CommunityPost::query()
+                ->with(['author.roles', 'author.city', 'category', 'city', 'media', 'reports', 'comments.author', 'comments.reports'])
+                ->withCount(['likes', 'comments', 'reports'])
+                ->latest()
+                ->paginate($this->perPage($request, 50)),
         );
     }
 
@@ -265,19 +420,67 @@ class AdminController extends Controller
         return response()->json($this->adminService->moderatePost($post, $data));
     }
 
+    public function updatePost(CommunityPost $post, Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'title' => ['sometimes', 'string', 'max:255'],
+            'content' => ['sometimes', 'string'],
+            'category_id' => ['sometimes', 'integer', 'exists:community_categories,id'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:255'],
+            'status' => ['sometimes', 'in:draft,pending,published,rejected,hidden'],
+            'featured' => ['sometimes', 'boolean'],
+            'media_type' => ['sometimes', 'in:text,image,gallery,video'],
+            'media_urls' => ['sometimes', 'array', 'max:10'],
+            'media_urls.*' => ['string', 'max:2048'],
+            'media' => ['sometimes', 'array', 'max:10'],
+            'media.*' => ['file', 'max:20480'],
+            'clear_media' => ['sometimes', 'boolean'],
+        ]);
+
+        return response()->json($this->adminService->updatePost($post, $data));
+    }
+
+    public function moderateComment(CommunityComment $comment, Request $request): JsonResponse
+    {
+        $data = $request->validate(['status' => ['required', 'in:dismissed,removed']]);
+
+        return response()->json(
+            $this->adminService->moderateComment($comment, $request->user(), $data),
+        );
+    }
+
+    public function deletePost(CommunityPost $post): JsonResponse
+    {
+        $post->delete();
+
+        return response()->json(['ok' => true]);
+    }
+
     public function createPost(Request $request): JsonResponse
     {
         $data = $request->validate([
             'category_id' => ['required', 'integer', 'exists:community_categories,id'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:255'],
             'title' => ['required', 'string', 'max:255'],
             'content' => ['required', 'string'],
             'status' => ['sometimes', 'in:draft,pending,published,rejected,hidden'],
             'featured' => ['sometimes', 'boolean'],
+            'media_type' => ['sometimes', 'in:text,image,gallery,video'],
+            'media_urls' => ['sometimes', 'array', 'max:10'],
+            'media_urls.*' => ['string', 'max:2048'],
+            'media' => ['sometimes', 'array', 'max:10'],
+            'media.*' => ['file', 'max:20480'],
+            'clear_media' => ['sometimes', 'boolean'],
         ]);
 
         return response()->json(
             $this->adminService->createPost($data, $request->user()),
             201,
         );
+    }
+
+    private function perPage(Request $request, int $default): int
+    {
+        return min(100, max(1, $request->integer('per_page', $default)));
     }
 }

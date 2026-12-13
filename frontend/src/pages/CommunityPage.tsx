@@ -14,10 +14,13 @@ import Header from "../components/ui/Header";
 import { useAuthUser } from "../hooks/useAuthUser";
 import {
   CommunityRequestError,
+  commentOnPost,
   getPosts,
   likePost,
+  reportCommunityPost,
   unlikePost,
 } from "../services/communityService";
+import { useToast } from "../context/ToastContext";
 import type { CommunityCategory, CommunityPost } from "../types/community";
 
 function useDebounced(value: string, delay: number) {
@@ -31,6 +34,7 @@ function useDebounced(value: string, delay: number) {
 
 export default function CommunityPage() {
   const user = useAuthUser();
+  const toast = useToast();
   const rootRef = useRef<HTMLDivElement>(null);
   const requestRef = useRef(0);
 
@@ -181,15 +185,58 @@ export default function CommunityPage() {
             : item,
         ),
       );
+      toast.info(nextLiked ? "Update liked" : "Like removed", post.title);
     } catch (error) {
       setPosts((current) => current.map((item) => (item.id === post.id ? post : item)));
       if (error instanceof CommunityRequestError && error.code === "unauthenticated") {
         setLoginOpen(true);
       } else {
         setLikeError("We couldn't update that like. Please try again.");
+        toast.error("Action failed", "Could not update like right now.");
       }
     } finally {
       setPendingId(null);
+    }
+  };
+
+  const handleComment = async (post: CommunityPost, content: string) => {
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+    try {
+      const added = await commentOnPost(post.id, content);
+      setPosts((current) =>
+        current.map((item) =>
+          item.id === post.id
+            ? { ...item, comments: [...(item.comments ?? []), added] }
+            : item,
+        ),
+      );
+      toast.success("Comment published", `Added to “${post.title}”.`);
+    } catch (error) {
+      if (error instanceof CommunityRequestError && error.code === "unauthenticated") {
+        setLoginOpen(true);
+      } else {
+        toast.error("Comment failed", error instanceof Error ? error.message : "Could not submit comment.");
+      }
+    }
+  };
+
+  const handleReport = async (post: CommunityPost, reason: string) => {
+    if (!user) {
+      setLoginOpen(true);
+      return;
+    }
+    try {
+      await reportCommunityPost(post.id, reason);
+      toast.success("Report submitted", "Moderators have been notified to inspect this update.");
+    } catch (error) {
+      if (error instanceof CommunityRequestError && error.code === "unauthenticated") {
+        setLoginOpen(true);
+      } else {
+        toast.error("Report failed", error instanceof Error ? error.message : "Could not submit report.");
+      }
     }
   };
 
@@ -290,6 +337,8 @@ export default function CommunityPage() {
                   pendingId={pendingId}
                   reducedMotion={reducedMotion}
                   onToggleLike={(post) => void toggleLike(post)}
+                  onComment={handleComment}
+                  onReport={handleReport}
                 />
               )}
             </div>

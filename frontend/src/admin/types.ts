@@ -137,6 +137,7 @@ export interface AidDecisionEntry {
 
 export interface AidRequest {
   id: string;
+  beneficiaryProfileId?: string;
   reference: string;
   title: string;
   beneficiary: string;
@@ -296,6 +297,8 @@ export interface AdminUser {
   contribution: string;
   maskedNationalId?: string;
   volunteerProfileId?: string;
+  distributorProfileId?: string;
+  beneficiaryProfileId?: string;
   volunteerProfileStatus?: VolunteerProfileStatus;
   householdSize?: number;
   address?: string;

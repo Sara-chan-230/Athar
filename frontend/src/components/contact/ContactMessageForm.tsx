@@ -1,16 +1,37 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Send } from "lucide-react";
+import { apiRequest } from "../../services/apiClient";
+import { useToast } from "../../context/ToastContext";
 
 export default function ContactMessageForm() {
+  const toast = useToast();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [subject, setSubject] = useState("General inquiry");
   const [message, setMessage] = useState("");
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState(false);
 
-  const handleSubmit = (event: FormEvent) => {
+  const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
-    setSent(true);
+    if (sending) return;
+    setError(null);
+    setSending(true);
+    try {
+      await apiRequest("/api/contact", {
+        method: "POST",
+        body: { name, email, subject, message },
+      });
+      setSent(true);
+      toast.success("Message delivered", "Our coordination desk received your note and will reply soon.");
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not send message right now.";
+      setError(msg);
+      toast.error("Could not send message", msg);
+    } finally {
+      setSending(false);
+    }
   };
 
   if (sent) {
@@ -133,12 +154,19 @@ export default function ContactMessageForm() {
         />
       </div>
 
+      {error && (
+        <div role="alert" className="rounded-xl border border-[#FF6B4A]/35 bg-[#FF6B4A]/10 px-4 py-2.5 text-xs font-medium text-[#b93822]">
+          {error}
+        </div>
+      )}
+
       <button
         type="submit"
-        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3.5 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#5B4BDB]"
+        disabled={sending}
+        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3.5 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105 disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#5B4BDB]"
       >
         <Send size={15} aria-hidden="true" />
-        <span>Send message</span>
+        <span>{sending ? "Sending message..." : "Send message"}</span>
       </button>
     </form>
   );

@@ -8,6 +8,8 @@ interface CommunityFeedProps {
   pendingId: string | null;
   reducedMotion: boolean;
   onToggleLike: (post: CommunityPostData) => void;
+  onComment?: (post: CommunityPostData, content: string) => Promise<void>;
+  onReport?: (post: CommunityPostData, reason: string) => Promise<void>;
 }
 
 export function CommunityFeedSkeleton() {
@@ -34,6 +36,8 @@ export default function CommunityFeed({
   pendingId,
   reducedMotion,
   onToggleLike,
+  onComment,
+  onReport,
 }: CommunityFeedProps) {
   const listRef = useRef<HTMLDivElement>(null);
   const seen = useRef(new Set<string>());
@@ -86,6 +90,8 @@ export default function CommunityFeed({
           index={index}
           pending={pendingId === post.id}
           onToggleLike={onToggleLike}
+          onComment={onComment}
+          onReport={onReport}
         />
       ))}
     </div>

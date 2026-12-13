@@ -18,4 +18,9 @@ class AidDocument extends Model
     {
         return $this->belongsTo(AidRequest::class);
     }
+
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(DocumentCategory::class, 'category_id');
+    }
 }

@@ -9,6 +9,7 @@ import {
   persistAuthUser,
   requestInternalPasswordReset,
 } from "../services/authService";
+import { useToast } from "../context/ToastContext";
 import "./internal-login.css";
 
 type InternalLoginMode = "login" | "recovery";
@@ -36,6 +37,7 @@ export default function InternalLoginPage() {
   );
   const location = useLocation();
   const navigate = useNavigate();
+  const toast = useToast();
   const accessIssue = getAccessIssue(location.state);
 
   useEffect(() => {
@@ -126,7 +128,9 @@ export default function InternalLoginPage() {
 
     try {
       if (mode === "recovery") {
-        setNotice(await requestInternalPasswordReset(email.trim()));
+        const msg = await requestInternalPasswordReset(email.trim());
+        setNotice(msg);
+        toast.info("Recovery requested", msg);
         return;
       }
 
@@ -135,9 +139,12 @@ export default function InternalLoginPage() {
         throw new Error("We couldn't verify this account for internal access. Contact support.");
       }
       persistAuthUser(result.user, remember);
+      toast.success(`Signed in as ${result.user.full_name}`, `Entering ${result.user.role} portal.`);
       navigate(result.user.role === "admin" ? "/admin" : "/distributor", { replace: true });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Unable to continue. Please try again.");
+      const msg = reason instanceof Error ? reason.message : "Unable to continue. Please try again.";
+      setError(msg);
+      toast.error("Internal sign in failed", msg);
     } finally {
       setLoading(false);
     }

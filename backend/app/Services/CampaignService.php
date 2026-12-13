@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Campaign;
+use App\Models\VolunteerSession;
 use Illuminate\Support\Collection;
 
 class CampaignService
@@ -10,7 +11,15 @@ class CampaignService
     public function activeCampaigns(): Collection
     {
         return Campaign::query()
-            ->with(['category', 'city', 'financialDetails', 'volunteerDetails', 'sessions'])
+            ->with([
+                'creator',
+                'category',
+                'city',
+                'financialDetails',
+                'volunteerDetails',
+                'sessions.city',
+                'sessions.applications',
+            ])
             ->where('status', 'active')
             ->latest('published_at')
             ->get()
@@ -20,34 +29,66 @@ class CampaignService
     private function payload(Campaign $campaign): array
     {
         $financial = $campaign->financialDetails;
-        $raised = $campaign->donations()
-            ->whereIn('status', ['completed', 'demo', 'pending'])
-            ->sum('amount');
+        $volunteer = $campaign->volunteerDetails;
+        $completedDonations = $campaign->donations()->whereIn('status', ['completed', 'demo']);
+        $raised = (float) (clone $completedDonations)->sum('amount');
+        $donationCount = (clone $completedDonations)->count();
+
+        $sessions = $campaign->sessions->map(fn (VolunteerSession $s): array => [
+            'id' => $s->id,
+            'campaign_id' => $s->campaign_id,
+            'title' => $s->title,
+            'location' => $s->location,
+            'city' => $s->city?->name ?? $campaign->city?->name ?? 'Morocco',
+            'starts_at' => $s->starts_at?->toIso8601String(),
+            'ends_at' => $s->ends_at?->toIso8601String(),
+            'capacity' => $s->capacity,
+            'status' => $s->status,
+            'participations_count' => $s->applications->where('status', '!=', 'cancelled')->count(),
+        ])->values()->all();
+
+        $totalSpots = $campaign->sessions->sum('capacity');
+        $joinedSpots = collect($sessions)->sum('participations_count');
 
         return [
             'id' => (string) $campaign->id,
+            'slug' => $campaign->slug,
             'type' => $campaign->type === 'financial' ? 'donation' : 'volunteer',
-            'city' => $campaign->city?->name ?? '',
+            'city' => $campaign->city?->name ?? 'Morocco',
             'countryLabel' => 'MOROCCO',
-            'category' => $campaign->category?->name ?? '',
+            'category' => $campaign->category?->name ?? 'Community',
+            'category_id' => $campaign->category_id,
+            'organizer_name' => $campaign->creator?->name ?? 'Athar Community Team',
             'title' => $campaign->title,
+            'summary' => $campaign->summary,
             'description' => $campaign->description,
             'progressPct' => $financial && (float) $financial->goal_amount > 0
                 ? min(100, (int) round($raised / (float) $financial->goal_amount * 100))
-                : 0,
-            'raisedAmount' => (float) $raised,
+                : ($totalSpots > 0 ? min(100, (int) round($joinedSpots / $totalSpots * 100)) : 0),
+            'raisedAmount' => $raised,
+            'demoDonationCount' => $donationCount,
             'goalAmount' => $financial ? (float) $financial->goal_amount : 0,
             'currency' => $financial?->currency ?? 'MAD',
-            'schedule' => null,
-            'volunteersJoined' => $campaign->sessions->count(),
-            'volunteersNeeded' => $campaign->sessions->sum('capacity'),
-            'imagePath' => $campaign->cover_image_path,
-            'imageAlt' => $campaign->cover_alt,
+            'schedule' => $sessions[0]['starts_at'] ?? null,
+            'volunteersJoined' => $joinedSpots,
+            'volunteersNeeded' => $totalSpots,
+            'imagePath' => $campaign->cover_image_path ?: '/images/volunteering.jpg',
+            'imageAlt' => $campaign->cover_alt ?: $campaign->title,
             'showOnMap' => (bool) $campaign->city_id,
             'mapX' => 0,
             'mapZ' => 0,
-            'elevationLabel' => $campaign->city?->name ?? '',
+            'elevationLabel' => $campaign->city?->name ?? 'MOROCCO',
             'impactNote' => $campaign->summary,
+            'is_featured' => (bool) $campaign->is_featured,
+            'starts_at' => $campaign->starts_at?->toIso8601String(),
+            'ends_at' => $campaign->ends_at?->toIso8601String(),
+            'created_at' => $campaign->created_at?->toIso8601String(),
+            'updated_at' => $campaign->updated_at?->toIso8601String(),
+            'requirements' => $volunteer?->requirements,
+            'min_age' => $volunteer?->minimum_age ?? 18,
+            'min_interval_days' => $volunteer?->minimum_interval_days ?? 7,
+            'requires_approval' => (bool) ($volunteer?->requires_approval ?? true),
+            'sessions' => $sessions,
         ];
     }
 }

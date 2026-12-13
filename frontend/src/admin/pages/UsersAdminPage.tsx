@@ -158,6 +158,7 @@ export default function UsersAdminPage() {
       phone: staffPhone,
       city: staffCity,
       role: staffRole,
+      password: staffPassword,
     });
     setCreateOpen(false);
     setStaffName("");

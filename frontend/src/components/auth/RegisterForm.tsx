@@ -11,6 +11,7 @@ import {
 import AccountTypeSelector from "./AccountTypeSelector";
 import BeneficiaryFields from "./BeneficiaryFields";
 import HelperFields from "./HelperFields";
+import { useToast } from "../../context/ToastContext";
 
 interface RegisterFormProps {
   selectedRole: UserRole;
@@ -31,6 +32,7 @@ export default function RegisterForm({
 }: RegisterFormProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const toast = useToast();
   const from = location.state && typeof location.state === "object" && "from" in location.state
     ? (location.state as { from?: unknown }).from
     : null;
@@ -152,6 +154,7 @@ export default function RegisterForm({
         phone,
       };
       persistAuthUser(createdUser, false);
+      toast.success("Account created", res.message);
       if (createdUser.role === "helper") {
         navigate(donationReturn ?? "/helper", { replace: true });
         return;
@@ -163,7 +166,9 @@ export default function RegisterForm({
       }
       onFocusField();
     } catch (err) {
-      setApiError(err instanceof Error ? err.message : "Registration failed.");
+      const msg = err instanceof Error ? err.message : "Registration failed.";
+      setApiError(msg);
+      toast.error("Registration failed", msg);
     } finally {
       setLoading(false);
     }

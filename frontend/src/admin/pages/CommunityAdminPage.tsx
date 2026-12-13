@@ -157,7 +157,7 @@ export default function CommunityAdminPage() {
   const confirmDeletePost = (post: CommunityPost) => {
     setConfirmReq({
       title: `Delete “${post.title}”?`,
-      message: "Removes this community post permanently from the local workspace.",
+      message: "Removes this community post from the database.",
       confirmLabel: "Delete Post",
       tone: "danger",
       onConfirm: () => {

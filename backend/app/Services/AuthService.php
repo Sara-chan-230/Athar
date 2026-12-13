@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BeneficiaryProfile;
+use App\Models\City;
 use App\Models\HelperProfile;
 use App\Models\Role;
 use App\Models\User;
@@ -15,12 +16,16 @@ class AuthService
     public function register(array $data): User
     {
         return DB::transaction(function () use ($data): User {
+            $city = ! empty($data['city'])
+                ? City::firstOrCreate(['name' => $data['city']], ['region_id' => null])
+                : null;
             $user = User::create([
                 'name' => $data['full_name'],
                 'email' => $data['email'],
                 'password' => Hash::make($data['password']),
                 'phone' => $data['phone'],
                 'status' => 'active',
+                'city_id' => $city?->id,
             ]);
 
             $role = Role::firstOrCreate(

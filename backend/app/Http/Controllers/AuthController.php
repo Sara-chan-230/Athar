@@ -51,6 +51,19 @@ class AuthController extends Controller
         return response()->json(['message' => 'Signed out successfully.']);
     }
 
+    public function me(Request $request): JsonResponse
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            abort(401);
+        }
+
+        return response()->json([
+            'user' => $this->authService->payload($user),
+        ]);
+    }
+
     public function passwordReset(Request $request): JsonResponse
     {
         $request->validate([

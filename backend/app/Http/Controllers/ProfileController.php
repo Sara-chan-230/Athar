@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Services\ProfileService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class ProfileController extends Controller
 {
@@ -19,6 +20,7 @@ class ProfileController extends Controller
     {
         $data = $request->validate([
             'name' => ['sometimes', 'string', 'max:255'],
+            'email' => ['sometimes', 'required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($request->user()->id)],
             'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
         ]);
 
@@ -91,6 +93,30 @@ class ProfileController extends Controller
         ]);
 
         return response()->json($this->profileService->updateDistributor($request->user(), $data));
+    }
+
+    public function updateDistributorPreferences(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'deliveryAssignments' => ['required', 'boolean'],
+            'scheduleChanges' => ['required', 'boolean'],
+            'issueResponses' => ['required', 'boolean'],
+            'validationUpdates' => ['required', 'boolean'],
+        ]);
+
+        return response()->json($this->profileService->updateDistributorPreferences($request->user(), $data));
+    }
+
+    public function updatePassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'current_password' => ['required', 'current_password'],
+            'password' => ['required', 'string', 'min:12', 'confirmed'],
+        ]);
+
+        $this->profileService->updatePassword($request->user(), $data['password']);
+
+        return response()->json(['message' => 'Password updated successfully.']);
     }
 
     public function uploadVolunteerCertificate(Request $request): JsonResponse

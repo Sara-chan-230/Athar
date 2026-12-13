@@ -29,6 +29,11 @@ class CommunityPost extends Model
         return $this->belongsTo(CommunityCategory::class, 'category_id');
     }
 
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
     public function author(): BelongsTo
     {
         return $this->belongsTo(User::class, 'author_id');
@@ -42,5 +47,15 @@ class CommunityPost extends Model
     public function likes(): HasMany
     {
         return $this->hasMany(CommunityLike::class, 'post_id');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(CommunityComment::class, 'post_id');
+    }
+
+    public function reports(): HasMany
+    {
+        return $this->hasMany(CommunityPostReport::class, 'post_id');
     }
 }

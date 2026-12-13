@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('volunteer_sessions', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_sessions', function (Blueprint $table) {
             $table->id();
             $table->foreignId('campaign_id')->constrained()->cascadeOnDelete();
             $table->string('title');
@@ -22,7 +22,7 @@ return new class extends Migration
             $table->index(['campaign_id', 'starts_at']);
         });
 
-        Schema::create('volunteer_applications', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_applications', function (Blueprint $table) {
             $table->id();
             $table->foreignId('volunteer_profile_id')->constrained()->cascadeOnDelete();
             $table->foreignId('session_id')->constrained('volunteer_sessions')->cascadeOnDelete();
@@ -38,9 +38,11 @@ return new class extends Migration
             $table->unique(['volunteer_profile_id', 'session_id']);
         });
 
-        Schema::create('volunteer_application_status_histories', function (Blueprint $table) {
+        $this->createIfMissing('volunteer_application_status_histories', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('volunteer_application_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('volunteer_application_id');
+            $table->foreign('volunteer_application_id', 'vash_application_foreign')
+                ->references('id')->on('volunteer_applications')->cascadeOnDelete();
             $table->foreignId('actor_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('previous_status', 20)->nullable();
             $table->string('new_status', 20);
@@ -54,5 +56,12 @@ return new class extends Migration
         Schema::dropIfExists('volunteer_application_status_histories');
         Schema::dropIfExists('volunteer_applications');
         Schema::dropIfExists('volunteer_sessions');
+    }
+
+    private function createIfMissing(string $table, \Closure $definition): void
+    {
+        if (! Schema::hasTable($table)) {
+            Schema::create($table, $definition);
+        }
     }
 };

@@ -9,7 +9,8 @@ import {
 } from "../types/community";
 
 const API_BASE_URL =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ?? "";
+  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ??
+  "http://localhost:8000";
 
 const LIKE_STORAGE_KEY = "athar.community.likes";
 
@@ -126,6 +127,14 @@ function assertPost(value: unknown): CommunityPost {
     likesCount: Number(post.likesCount ?? 0),
     isLikedByCurrentUser: Boolean(post.isLikedByCurrentUser),
     status: post.status === "draft" ? "draft" : "published",
+    comments: Array.isArray((post as { comments?: unknown[] }).comments)
+      ? (post as { comments: Array<{ id: string | number; author?: string; content?: string; createdAt?: string }> }).comments.map((c) => ({
+          id: String(c.id),
+          author: String(c.author ?? "Community member"),
+          content: String(c.content ?? ""),
+          createdAt: c.createdAt,
+        }))
+      : [],
   };
 }
 
@@ -186,6 +195,9 @@ function parseLikeState(body: unknown, postId: string): CommunityLikeState {
 }
 
 async function request(path: string, init?: RequestInit): Promise<unknown> {
+  if (init?.method && init.method !== "GET" && API_BASE_URL) {
+    await fetch(`${API_BASE_URL}/sanctum/csrf-cookie`, { credentials: "include" }).catch(() => {});
+  }
   let response: Response;
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
@@ -202,7 +214,7 @@ async function request(path: string, init?: RequestInit): Promise<unknown> {
   }
 
   if (response.status === 401 || response.status === 419) {
-    throw new CommunityRequestError("Sign in to like an update.", "unauthenticated");
+    throw new CommunityRequestError("Sign in to participate in community updates.", "unauthenticated");
   }
   if (response.status === 404) {
     throw new CommunityRequestError("This update could not be found.", "not_found");
@@ -338,4 +350,36 @@ export async function getPostLikes(postId: string): Promise<CommunityLikeState> 
 
   await wait(120);
   return likeStateFrom(withLocalLikes(requireMockPost(postId)));
+}
+
+export async function commentOnPost(
+  postId: string,
+  content: string,
+): Promise<{ id: string; author: string; content: string; createdAt: string }> {
+  const user = getAuthUser();
+  if (!user) {
+    throw new CommunityRequestError("Sign in to post a comment.", "unauthenticated");
+  }
+  const body = (await request(`/api/community/posts/${encodeURIComponent(postId)}/comments`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ content }),
+  })) as { comment?: { id?: number | string; content?: string; created_at?: string } };
+  return {
+    id: String(body.comment?.id ?? Date.now()),
+    author: user.full_name,
+    content: body.comment?.content ?? content,
+    createdAt: body.comment?.created_at ?? new Date().toISOString(),
+  };
+}
+
+export async function reportCommunityPost(postId: string, reason: string): Promise<void> {
+  if (!getAuthUser()) {
+    throw new CommunityRequestError("Sign in to submit a moderation report.", "unauthenticated");
+  }
+  await request(`/api/community/posts/${encodeURIComponent(postId)}/reports`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reason }),
+  });
 }

@@ -1,18 +1,38 @@
+import { apiRequest } from "./apiClient";
+
 export type CampaignKind = "donation" | "volunteer";
+
+export interface CampaignSessionDto {
+  id: number;
+  campaign_id: number;
+  title: string;
+  location: string;
+  city: string;
+  starts_at: string;
+  ends_at: string;
+  capacity: number;
+  status: string;
+  participations_count: number;
+}
 
 export interface Campaign {
   id: string;
+  slug?: string;
   type: CampaignKind;
   city: string;
   countryLabel: string;
   category: string;
+  category_id?: number;
+  organizer_name?: string;
   title: string;
+  summary?: string;
   description: string;
   progressPct: number;
   raisedAmount: number;
   demoDonationCount?: number;
   goalAmount: number;
-  schedule?: string;
+  currency?: string;
+  schedule?: string | null;
   volunteersJoined: number;
   volunteersNeeded: number;
   imagePath: string;
@@ -22,29 +42,47 @@ export interface Campaign {
   mapZ: number;
   elevationLabel: string;
   impactNote: string;
+  is_featured?: boolean;
+  starts_at?: string;
+  ends_at?: string;
+  created_at?: string;
+  updated_at?: string;
+  requirements?: string;
+  min_age?: number;
+  min_interval_days?: number;
+  requires_approval?: boolean;
+  sessions?: CampaignSessionDto[];
 }
 
 export interface DonationPayload {
   campaignId: string;
-  campaignCity: string;
+  campaignCity?: string;
   amount: number;
-  donorName: string;
-  donorEmail: string;
+  donorName?: string;
+  donorEmail?: string;
+}
+
+export interface DonationSubmitResponse {
+  ok: boolean;
+  donation?: {
+    id: number;
+    reference: string;
+    amount: string | number;
+    currency: string;
+    status: string;
+  };
 }
 
 export interface VolunteerApplication {
   campaignId: string;
-  city: string;
-  fullName: string;
-  email: string;
-  availability: string;
-  notes: string;
+  sessionId?: number;
+  city?: string;
+  fullName?: string;
+  email?: string;
+  availability?: string;
+  notes?: string;
 }
 
-const API_BASE_URL =
-  (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ?? "";
-
-// Unified seed dataset covering both Donation and Volunteer campaigns until backend API endpoints go live
 const STATIC_CAMPAIGNS: Campaign[] = [
   {
     id: "tangier",
@@ -66,7 +104,7 @@ const STATIC_CAMPAIGNS: Campaign[] = [
     mapX: 1.9,
     mapZ: -2.0,
     elevationLabel: "35.76° N · RIF GATE",
-    impactNote: "$50 funds a full household care parcel delivered door to door.",
+    impactNote: "500 MAD funds a full household care parcel delivered door to door.",
   },
   {
     id: "fes",
@@ -91,119 +129,6 @@ const STATIC_CAMPAIGNS: Campaign[] = [
     elevationLabel: "34.03° N · MIDDLE ATLAS",
     impactNote: "Every volunteer shift extends mobile clinic capacity to 35+ rural patients.",
   },
-  {
-    id: "marrakech",
-    type: "donation",
-    city: "Marrakech",
-    countryLabel: "MOROCCO · MARRAKECH",
-    category: "Education",
-    title: "A school bag full of possibility.",
-    description:
-      "Equipping rural classrooms around Marrakech and Al Haouz with solar reading lamps, warm coats, and year-round school kits.",
-    progressPct: 68,
-    raisedAmount: 34000,
-    goalAmount: 50000,
-    volunteersJoined: 12,
-    volunteersNeeded: 18,
-    imagePath: "/images/education.jpg",
-    imageAlt: "Young student writing thoughtfully in a classroom notebook",
-    showOnMap: true,
-    mapX: 0.1,
-    mapZ: 0.05,
-    elevationLabel: "31.63° N · HIGH ATLAS",
-    impactNote: "$25 equips one student with books and supplies for the entire year.",
-  },
-  {
-    id: "agadir",
-    type: "volunteer",
-    city: "Agadir",
-    countryLabel: "MOROCCO · AGADIR",
-    category: "Living Water",
-    title: "Water & orchard field volunteers.",
-    description:
-      "Work alongside Souss oasis growers installing solar drip irrigation lines and planting resilient community saplings.",
-    progressPct: 73,
-    raisedAmount: 0,
-    goalAmount: 0,
-    schedule: "2 days / month",
-    volunteersJoined: 11,
-    volunteersNeeded: 15,
-    imagePath: "/images/life.jpg",
-    imageAlt: "Vibrant green seedling growing inside dark soil with a glowing purple ring",
-    showOnMap: true,
-    mapX: -2.1,
-    mapZ: 1.05,
-    elevationLabel: "30.42° N · SOUSS VALLEY",
-    impactNote: "One weekend crew installs irrigation supporting five rural households.",
-  },
-  {
-    id: "dakhla",
-    type: "donation",
-    city: "Dakhla",
-    countryLabel: "MOROCCO · DAKHLA",
-    category: "Emergency Relief",
-    title: "Light for long distances.",
-    description:
-      "Direct solar home lanterns, emergency food packs, and rapid shelter support reaching remote southern families.",
-    progressPct: 45,
-    raisedAmount: 13500,
-    goalAmount: 30000,
-    volunteersJoined: 6,
-    volunteersNeeded: 10,
-    imagePath: encodeURI("/images/help and assistance.jpg"),
-    imageAlt: "Two hands reaching out to connect against warm sunlight",
-    showOnMap: true,
-    mapX: -4.2,
-    mapZ: 1.95,
-    elevationLabel: "23.71° N · ATLANTIC SOUTH",
-    impactNote: "$50 supplies emergency rations and a solar home lantern.",
-  },
-  {
-    id: "alhaouz-mentors",
-    type: "volunteer",
-    city: "Al Haouz",
-    countryLabel: "MOROCCO · AL HAOUZ",
-    category: "Education",
-    title: "Solar classroom mentors.",
-    description:
-      "Distribute learning kits, install solar study lamps in mountain schools, and host weekend reading circles.",
-    progressPct: 60,
-    raisedAmount: 0,
-    goalAmount: 0,
-    schedule: "4 hrs / week",
-    volunteersJoined: 9,
-    volunteersNeeded: 15,
-    imagePath: "/images/education.jpg",
-    imageAlt: "Student writing in a notebook inside a sunlit classroom",
-    showOnMap: false,
-    mapX: 0,
-    mapZ: 0,
-    elevationLabel: "HIGH ATLAS",
-    impactNote: "Two afternoon sessions keep a village reading hub open all week.",
-  },
-  {
-    id: "tangier-stewards",
-    type: "volunteer",
-    city: "Northern Coast",
-    countryLabel: "MOROCCO · TANGIER",
-    category: "Community",
-    title: "Parcel distribution stewards.",
-    description:
-      "Coordinate household relief kits, verify recipient handovers, and ensure dignified neighborhood deliveries.",
-    progressPct: 78,
-    raisedAmount: 0,
-    goalAmount: 0,
-    schedule: "Weekends · On-site",
-    volunteersJoined: 14,
-    volunteersNeeded: 18,
-    imagePath: "/images/volunteering.jpg",
-    imageAlt: "Athar volunteer delivering an aid parcel to a smiling child",
-    showOnMap: false,
-    mapX: 0,
-    mapZ: 0,
-    elevationLabel: "NORTHERN HUB",
-    impactNote: "Weekend stewards help deliver over 120 verified family parcels.",
-  },
 ];
 
 export function getStaticCampaigns(): Campaign[] {
@@ -211,50 +136,45 @@ export function getStaticCampaigns(): Campaign[] {
 }
 
 export async function fetchCampaigns(): Promise<Campaign[]> {
-  if (API_BASE_URL) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/campaigns`);
-      if (res.ok) {
-        const data = (await res.json()) as Campaign[];
-        if (Array.isArray(data) && data.length > 0) return data;
-      }
-    } catch {
-      // Fallback gracefully to static conception data while backend API is offline
-    }
+  try {
+    const data = await apiRequest<Campaign[]>("/api/campaigns");
+    if (Array.isArray(data) && data.length > 0) return data;
+  } catch {
+    // Fallback cleanly if backend API is temporarily unreachable
   }
   return STATIC_CAMPAIGNS;
 }
 
-export async function submitDonation(payload: DonationPayload): Promise<{ ok: boolean }> {
-  if (API_BASE_URL) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/donations`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) return { ok: true };
-    } catch {
-      // Simulate clean offline persistence during frontend conception phase
-    }
-  }
-  return { ok: true };
+export async function submitDonation(
+  payload: DonationPayload,
+): Promise<DonationSubmitResponse> {
+  return apiRequest<DonationSubmitResponse>("/api/donations", {
+    method: "POST",
+    body: {
+      campaignId: Number(payload.campaignId) || payload.campaignId,
+      campaignCity: payload.campaignCity,
+      amount: payload.amount,
+      donorName: payload.donorName,
+      donorEmail: payload.donorEmail,
+    },
+  });
 }
 
 export async function submitVolunteerApplication(
   payload: VolunteerApplication,
-): Promise<{ ok: boolean }> {
-  if (API_BASE_URL) {
-    try {
-      const res = await fetch(`${API_BASE_URL}/api/volunteers`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      if (res.ok) return { ok: true };
-    } catch {
-      // Simulate clean offline persistence during frontend conception phase
-    }
-  }
-  return { ok: true };
+): Promise<{ ok: boolean; application?: Record<string, unknown> }> {
+  return apiRequest<{ ok: boolean; application?: Record<string, unknown> }>(
+    "/api/volunteers",
+    {
+      method: "POST",
+      body: {
+        campaignId: Number(payload.campaignId) || payload.campaignId,
+        sessionId: payload.sessionId,
+        fullName: payload.fullName,
+        email: payload.email,
+        availability: payload.availability,
+        notes: payload.notes,
+      },
+    },
+  );
 }

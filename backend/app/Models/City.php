@@ -10,4 +10,6 @@ class City extends Model
 {
     /** @use HasFactory<CityFactory> */
     use HasFactory;
+
+    protected $fillable = ['name', 'region_id'];
 }

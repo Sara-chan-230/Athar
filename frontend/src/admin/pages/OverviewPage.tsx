@@ -18,29 +18,22 @@ import {
 } from "lucide-react";
 import { useAdmin } from "../state/AdminStore";
 import { useSectionReveal } from "../hooks/motion";
-import {
-  aidByCategory,
-  donationsDaily,
-  donationsMonthly,
-  donationsWeekly,
-  kpis,
-  mockTasks,
-} from "../data/mockInsights";
 import type { PriorityTask } from "../types";
-import AreaChart, { type SeriesPoint } from "../components/charts/AreaChart";
+import AreaChart from "../components/charts/AreaChart";
 import BarChart from "../components/charts/BarChart";
 import DonutChart from "../components/charts/DonutChart";
+import { aidCategorySeries, donationSeries } from "../services/analytics";
 import { Counter, SectionHeader, money } from "../components/ui/primitives";
 
 /* ------------------------------------------------------------------ */
 
 type RangeKey = "7d" | "12w" | "6m";
 
-const RANGES: { key: RangeKey; label: string; data: SeriesPoint[]; unit: string }[] = [
-  { key: "7d", label: "7 days", data: donationsDaily, unit: "day" },
-  { key: "12w", label: "12 weeks", data: donationsWeekly, unit: "week" },
-  { key: "6m", label: "6 months", data: donationsMonthly, unit: "month" },
-];
+const RANGE_LABELS: Record<RangeKey, { label: string; unit: string }> = {
+  "7d": { label: "7 days", unit: "day" },
+  "12w": { label: "12 weeks", unit: "week" },
+  "6m": { label: "6 months", unit: "month" },
+};
 
 function ago(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -173,7 +166,15 @@ export default function OverviewPage() {
     return () => window.clearTimeout(t);
   }, []);
 
-  const activeRange = RANGES.find((r) => r.key === range)!;
+  const ranges = useMemo(
+    () => (Object.keys(RANGE_LABELS) as RangeKey[]).map((key) => ({
+      key,
+      ...RANGE_LABELS[key],
+      data: donationSeries(state.donations, key),
+    })),
+    [state.donations],
+  );
+  const activeRange = ranges.find((item) => item.key === range)!;
   const rangeTotal = activeRange.data.reduce((s, d) => s + d.value, 0);
   const rangeAvg = Math.round(rangeTotal / activeRange.data.length);
   const best = activeRange.data.reduce((a, b) => (b.value > a.value ? b : a));
@@ -204,61 +205,79 @@ export default function OverviewPage() {
   const openAid = state.aidRequests.filter(
     (a) => a.status === "pending" || a.status === "in_review" || a.status === "need_info",
   ).length;
+  const raisedTotal = state.donations
+    .filter((donation) => donation.status === "completed" || donation.status === "demo")
+    .reduce((sum, donation) => sum + donation.amount, 0);
+  const weeklyTotal = donationSeries(state.donations, "7d").reduce((sum, point) => sum + point.value, 0);
+  const engagedVolunteers = state.applications.filter(
+    (application) => application.status === "approved" || application.attendance === "attended",
+  ).length;
+  const beneficiariesReached = state.distributions
+    .filter((distribution) => distribution.status === "delivered" || distribution.status === "verified")
+    .reduce((sum, distribution) => sum + distribution.beneficiaries, 0);
+  const aidByCategory = useMemo(() => aidCategorySeries(state.aidRequests), [state.aidRequests]);
+  const priorityTasks: PriorityTask[] = [
+    { id: "task-1", label: "Pending aid requests", detail: "Awaiting review", count: openAid, severity: openAid ? "critical" : "normal", route: "/admin/aid-requests" },
+    { id: "task-2", label: "Beneficiary approvals", detail: "Profiles awaiting verification", count: state.users.filter((user) => user.role === "beneficiary" && !user.verified).length, severity: "high", route: "/admin/users" },
+    { id: "task-3", label: "Volunteer approvals", detail: "Profiles and session applications awaiting review", count: state.volunteerProfiles.filter((profile) => profile.status === "pending").length + state.applications.filter((application) => application.status === "pending").length, severity: "high", route: "/admin/volunteering" },
+    { id: "task-4", label: "Reported content", detail: "Posts awaiting moderation", count: state.posts.filter((post) => post.reports > 0 || post.status === "pending").length, severity: "critical", route: "/admin/community" },
+    { id: "task-5", label: "Distribution problems", detail: "Field delivery issues", count: state.distributions.filter((distribution) => distribution.status === "issue").length, severity: "normal", route: "/admin/distributions" },
+  ];
 
   const kpiList: KpiDef[] = [
     {
       label: "Funds raised",
-      value: kpis.fundsRaised,
+      value: raisedTotal,
       unit: "MAD",
-      delta: kpis.fundsRaisedDelta,
+      delta: 0,
       deltaLabel: "vs. previous period",
-      spark: donationsMonthly.map((d) => d.value),
+      spark: donationSeries(state.donations, "6m").map((d) => d.value),
       color: "#5B4BDB",
       tone: "mix",
     },
     {
       label: "Active campaigns",
       value: state.campaigns.filter((c) => c.status === "active").length,
-      delta: kpis.activeCampaignsDelta,
+      delta: 0,
       deltaSuffix: "",
       deltaLabel: "net change this month",
-      spark: [2, 2, 3, 3, 3, 3],
+      spark: state.campaigns.map((campaign) => campaign.status === "active" ? 1 : 0).slice(-6),
       color: "#5B4BDB",
     },
     {
       label: "Donations this week",
-      value: kpis.donationsThisWeek,
+      value: weeklyTotal,
       unit: "MAD",
-      delta: kpis.donationsThisWeekDelta,
+      delta: 0,
       deltaLabel: "across all live campaigns",
-      spark: donationsDaily.map((d) => d.value),
+      spark: donationSeries(state.donations, "7d").map((d) => d.value),
       color: "#FF6B4A",
       tone: "coral",
     },
     {
       label: "Volunteers engaged",
-      value: kpis.volunteersEngaged,
-      delta: kpis.volunteersEngagedDelta,
+      value: engagedVolunteers,
+      delta: 0,
       deltaLabel: "active this month",
-      spark: [64, 78, 96, 121, 143, 98],
+      spark: state.applications.slice(-6).map((application) => application.status === "approved" ? 1 : 0),
       color: "#5B4BDB",
     },
     {
       label: "Aid requests open",
       value: openAid,
-      delta: kpis.aidRequestsDelta,
+      delta: 0,
       deltaSuffix: "",
       deltaLabel: "awaiting a decision",
-      spark: [3, 4, 4, 5, 6, openAid],
+      spark: state.aidRequests.slice(-6).map((request) => request.status === "pending" || request.status === "in_review" ? 1 : 0),
       color: "#FF6B4A",
       tone: "coral",
     },
     {
       label: "Beneficiaries reached",
-      value: kpis.beneficiariesReached,
-      delta: kpis.beneficiariesDelta,
+      value: beneficiariesReached,
+      delta: 0,
       deltaLabel: "verified handovers",
-      spark: [3800, 4050, 4260, 4480, 4650, 4870],
+      spark: state.distributions.slice(-6).map((distribution) => distribution.beneficiaries),
       color: "#0e9f6e",
     },
   ];
@@ -282,7 +301,7 @@ export default function OverviewPage() {
             </h1>
             <p style={{ marginTop: 6, fontSize: 13, lineHeight: 1.55, color: "rgba(244,243,255,.68)", maxWidth: 720 }}>
               {new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
-              {" · "}Three campaigns are live, {openAid} aid requests need a decision, and one distribution needs attention.
+              {" · "}{state.campaigns.filter((campaign) => campaign.status === "active").length} campaigns are live, {openAid} aid requests need a decision, and {state.distributions.filter((distribution) => distribution.status === "issue").length} distributions need attention.
             </p>
           </div>
 
@@ -332,7 +351,7 @@ export default function OverviewPage() {
               </p>
             </div>
             <div className="ath-tabs ath-range-toolbar" role="tablist" aria-label="Chart range">
-              {RANGES.map((r) => (
+              {ranges.map((r) => (
                 <button
                   key={r.key}
                   type="button"
@@ -418,12 +437,12 @@ export default function OverviewPage() {
             actions={
               <span className="ath-tag coral">
                 <Sparkles size={12} aria-hidden="true" />
-                {mockTasks.reduce((s, t) => s + t.count, 0)} open
+                {priorityTasks.reduce((sum, task) => sum + task.count, 0)} open
               </span>
             }
           />
           <div style={{ display: "grid", gap: 10 }}>
-            {mockTasks.map((t) => (
+            {priorityTasks.map((t) => (
               <TaskRow key={t.id} task={t} onOpen={(route) => navigate(route)} />
             ))}
           </div>

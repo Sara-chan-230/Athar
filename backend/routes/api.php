@@ -20,12 +20,15 @@ Route::post('/internal/login', [AuthController::class, 'internalLogin'])->middle
 Route::post('/password/forgot', [AuthController::class, 'passwordReset'])->middleware('throttle:3,1');
 Route::post('/password/reset', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
 Route::post('/contact', [ContactController::class, 'store']);
+Route::get('/meta', [AdminController::class, 'meta']);
 
 Route::middleware('auth')->group(function (): void {
+    Route::get('/user', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     Route::get('/profile', [ProfileController::class, 'show']);
     Route::patch('/profile', [ProfileController::class, 'update']);
+    Route::patch('/profile/password', [ProfileController::class, 'updatePassword']);
 
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/{notification}/read', [NotificationController::class, 'markRead']);
@@ -45,6 +48,7 @@ Route::middleware(['auth', 'role:beneficiary'])->group(function (): void {
 
 Route::middleware(['auth', 'role:distributor'])->group(function (): void {
     Route::put('/profile/distributor', [ProfileController::class, 'updateDistributor']);
+    Route::put('/profile/distributor/preferences', [ProfileController::class, 'updateDistributorPreferences']);
 });
 
 Route::get('/campaigns', [CampaignController::class, 'index']);
@@ -89,17 +93,23 @@ Route::middleware(['auth', 'role:beneficiary'])->prefix('/beneficiary')->group(f
 Route::middleware(['auth', 'role:distributor'])->prefix('/distributor')->group(function (): void {
     Route::get('/distributions', [DistributionController::class, 'index']);
     Route::patch('/distributions/{distribution}/status', [DistributionController::class, 'transition']);
+    Route::patch('/distributions/{distribution}/items', [DistributionController::class, 'updateItems']);
     Route::post('/distributions/{distribution}/proof', [DistributionController::class, 'proof']);
+    Route::get('/distributions/{distribution}/proofs/{proof}', [DistributionController::class, 'downloadProof']);
     Route::post('/distributions/{distribution}/issues', [DistributionController::class, 'issue']);
 });
 
 Route::middleware(['auth', 'role:admin'])->prefix('/admin')->group(function (): void {
     Route::get('/dashboard', [AdminController::class, 'dashboard']);
+    Route::get('/settings', [AdminController::class, 'settings']);
+    Route::put('/settings', [AdminController::class, 'updateSettings']);
     Route::get('/users', [AdminController::class, 'users']);
+    Route::post('/users', [AdminController::class, 'createUser']);
     Route::patch('/users/{user}/status', [AdminController::class, 'updateUser']);
 
     Route::get('/campaigns', [AdminController::class, 'campaigns']);
     Route::post('/campaigns', [AdminController::class, 'createCampaign']);
+    Route::patch('/campaigns/{campaign}', [AdminController::class, 'updateCampaign']);
     Route::patch('/campaigns/{campaign}/status', [AdminController::class, 'campaignAction']);
     Route::delete('/campaigns/{campaign}', [AdminController::class, 'deleteCampaign']);
 
@@ -110,20 +120,27 @@ Route::middleware(['auth', 'role:admin'])->prefix('/admin')->group(function (): 
     Route::patch('/beneficiaries/{profile}/verification', [AdminController::class, 'verifyBeneficiary']);
 
     Route::get('/volunteers', [AdminController::class, 'volunteers']);
+    Route::get('/volunteer-certificates/{certificate}/download', [AdminController::class, 'downloadVolunteerCertificate']);
     Route::patch('/volunteers/{profile}/review', [AdminController::class, 'reviewVolunteer']);
     Route::get('/volunteer-applications', [AdminController::class, 'applications']);
     Route::post('/volunteer-sessions', [AdminController::class, 'createSession']);
+    Route::patch('/volunteer-sessions/{session}', [AdminController::class, 'updateSession']);
     Route::patch('/volunteer-applications/{application}/review', [AdminController::class, 'reviewApplication']);
     Route::patch('/volunteer-applications/{application}/attendance', [AdminController::class, 'attendance']);
 
     Route::get('/aid-requests', [AdminController::class, 'aidRequests']);
     Route::patch('/aid-requests/{aidRequest}/review', [AdminController::class, 'reviewAid']);
+    Route::patch('/aid-documents/{document}/verification', [AdminController::class, 'verifyAidDocument']);
 
     Route::get('/distributions', [AdminController::class, 'distributions']);
     Route::post('/distributions', [AdminController::class, 'createDistribution']);
     Route::post('/distributions/{distribution}/validate', [AdminController::class, 'validateDistribution']);
+    Route::patch('/distributions/{distribution}', [AdminController::class, 'updateDistribution']);
 
     Route::get('/community/posts', [AdminController::class, 'posts']);
     Route::post('/community/posts', [AdminController::class, 'createPost']);
+    Route::patch('/community/posts/{post}', [AdminController::class, 'updatePost']);
     Route::patch('/community/posts/{post}/moderate', [AdminController::class, 'moderatePost']);
+    Route::delete('/community/posts/{post}', [AdminController::class, 'deletePost']);
+    Route::patch('/community/comments/{comment}/moderate', [AdminController::class, 'moderateComment']);
 });

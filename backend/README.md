@@ -21,6 +21,20 @@ Laravel is a web application framework with expressive, elegant syntax. We belie
 
 Laravel is accessible, powerful, and provides tools required for large, robust applications.
 
+## Running with Docker
+
+From the repository root, start the stack with:
+
+```bash
+docker compose up --build
+```
+
+The frontend is available at `http://localhost:5173` and the API at
+`http://localhost:8000`. The backend waits for MySQL and runs pending migrations
+on startup. The database and app key are stored in named volumes; use
+`docker compose down` to stop the stack without deleting that data. Avoid
+`docker compose down -v` unless you intentionally want to remove the database.
+
 ## Learning Laravel
 
 Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.

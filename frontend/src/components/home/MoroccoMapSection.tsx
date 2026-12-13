@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import gsap from "gsap";
 import { ArrowUpRight, X } from "lucide-react";
 import type { Campaign } from "../../services/campaignsService";
-import { getAtlasCampaigns } from "../../services/atlasService";
+import { fetchLiveAtlasCampaigns, getAtlasCampaigns, type AtlasCampaign } from "../../services/atlasService";
 import { getMoroccoMapLocation } from "../../services/moroccoCitiesService";
 import MoroccoContourMap3D from "../scene/MoroccoContourMap3D";
 import { WebGLErrorBoundary } from "../../utils/webgl";
@@ -17,16 +17,31 @@ export default function MoroccoMapSection({
   showFallback,
   reducedMotion,
 }: MoroccoMapSectionProps) {
+  const [atlasCampaigns, setAtlasCampaigns] = useState<AtlasCampaign[]>(() => getAtlasCampaigns());
+
+  useEffect(() => {
+    let active = true;
+    void fetchLiveAtlasCampaigns().then((live) => {
+      if (active && live.length > 0) setAtlasCampaigns(live);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const mapCampaigns = useMemo<Campaign[]>(() => {
-    const latestCampaigns = [...getAtlasCampaigns()]
+    const latestCampaigns = [...atlasCampaigns]
       .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
       .slice(0, 6);
 
     return latestCampaigns.map((campaign) => {
-      const location = getMoroccoMapLocation(campaign.city);
-      if (!location) {
-        throw new Error(`No Moroccan map coordinates found for "${campaign.city}".`);
-      }
+      const location = getMoroccoMapLocation(campaign.city) ?? {
+        city: campaign.city,
+        mapX: 0.1,
+        mapZ: 0.15,
+        latitude: 31.63,
+        longitude: -7.98,
+      };
 
       const isVolunteer = campaign.type === "volunteering";
       const volunteersJoined = campaign.sessions.reduce(
@@ -61,7 +76,7 @@ export default function MoroccoMapSection({
         impactNote: campaign.summary,
       };
     });
-  }, []);
+  }, [atlasCampaigns]);
   const [activeSpotId, setActiveSpotId] = useState<string | null>(null);
   const [cardCoords, setCardCoords] = useState<{ left: number; top: number } | null>(null);
   const [burstKey, setBurstKey] = useState(0);

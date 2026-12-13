@@ -10,4 +10,6 @@ class FinancialCampaignDetail extends Model
 {
     /** @use HasFactory<FinancialCampaignDetailFactory> */
     use HasFactory;
+
+    protected $fillable = ['campaign_id', 'goal_amount', 'currency'];
 }

@@ -14,6 +14,13 @@ export interface CommunityAuthor {
   role: string;
 }
 
+export interface CommunityCommentItem {
+  id: string;
+  author: string;
+  content: string;
+  createdAt?: string;
+}
+
 export interface CommunityPost {
   id: string;
   title: string;
@@ -28,6 +35,7 @@ export interface CommunityPost {
   likesCount: number;
   isLikedByCurrentUser: boolean;
   status: CommunityPostStatus;
+  comments?: CommunityCommentItem[];
 }
 
 export interface CommunityFilters {

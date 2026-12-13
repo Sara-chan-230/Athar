@@ -2,17 +2,14 @@ import { useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { useAdmin } from "../state/AdminStore";
 import {
-  aidByCategory,
-  campaignLeaderboard,
-  distributionByRegion,
-  donationsDaily,
-  donationsMonthly,
-  donationsWeekly,
-  requestsReceived,
-  requestsResolved,
-  volunteersMonthly,
-} from "../data/mockInsights";
-import AreaChart, { type SeriesPoint } from "../components/charts/AreaChart";
+  aidCategorySeries,
+  aidOutcomeSeries,
+  campaignResults,
+  distributionReach,
+  donationSeries,
+  volunteerTotals,
+} from "../services/analytics";
+import AreaChart from "../components/charts/AreaChart";
 import BarChart from "../components/charts/BarChart";
 import DonutChart from "../components/charts/DonutChart";
 import { ProgressBar, SectionHeader, money } from "../components/ui/primitives";
@@ -20,19 +17,26 @@ import { useSectionReveal } from "../hooks/motion";
 
 type RangeKey = "7d" | "12w" | "6m";
 
-const RANGES: Array<{ key: RangeKey; label: string; data: SeriesPoint[] }> = [
-  { key: "7d", label: "Last 7 days", data: donationsDaily },
-  { key: "12w", label: "Last 12 weeks", data: donationsWeekly },
-  { key: "6m", label: "Last 6 months", data: donationsMonthly },
-];
-
 export default function AnalyticsAdminPage() {
   const { state, actions } = useAdmin();
   const rootRef = useRef<HTMLDivElement>(null);
   useSectionReveal(rootRef, { stagger: 0.05 });
 
   const [range, setRange] = useState<RangeKey>("6m");
-  const activeSeries = RANGES.find((r) => r.key === range) ?? RANGES[2];
+  const ranges = useMemo(() => [
+    { key: "7d" as const, label: "Last 7 days", data: donationSeries(state.donations, "7d") },
+    { key: "12w" as const, label: "Last 12 weeks", data: donationSeries(state.donations, "12w") },
+    { key: "6m" as const, label: "Last 6 months", data: donationSeries(state.donations, "6m") },
+  ], [state.donations]);
+  const activeSeries = ranges.find((item) => item.key === range) ?? ranges[2];
+  const aidOutcomes = useMemo(() => aidOutcomeSeries(state.aidRequests), [state.aidRequests]);
+  const aidByCategory = useMemo(() => aidCategorySeries(state.aidRequests), [state.aidRequests]);
+  const campaigns = useMemo(() => campaignResults(state.campaigns), [state.campaigns]);
+  const regionalReach = useMemo(() => distributionReach(state.distributions), [state.distributions]);
+  const monthlyVolunteers = useMemo(
+    () => volunteerTotals(state.volunteerProfiles, state.applications),
+    [state.volunteerProfiles, state.applications],
+  );
 
   const userRolesSlices = useMemo(
     () => [
@@ -86,7 +90,7 @@ export default function AnalyticsAdminPage() {
         actions={
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <div className="ath-tabs ath-range-toolbar" role="tablist">
-              {RANGES.map((r) => (
+              {ranges.map((r) => (
                 <button
                   key={r.key}
                   type="button"
@@ -145,8 +149,8 @@ export default function AnalyticsAdminPage() {
             Submitted vs. Resolved Requests
           </h2>
           <AreaChart
-            data={requestsReceived}
-            data2={requestsResolved}
+            data={aidOutcomes.received}
+            data2={aidOutcomes.resolved}
             legend={["Submitted", "Resolved"]}
             height={230}
             ariaLabel="Aid requests submitted versus resolved"
@@ -159,7 +163,7 @@ export default function AnalyticsAdminPage() {
             Active Volunteers per Month
           </h2>
           <BarChart
-            data={volunteersMonthly}
+            data={monthlyVolunteers}
             height={230}
             color="#FF6B4A"
             ariaLabel="Active volunteers per month"
@@ -176,9 +180,8 @@ export default function AnalyticsAdminPage() {
             Campaign Success Rates
           </h2>
           <div style={{ display: "grid", gap: 14 }}>
-            {campaignLeaderboard.map((row) => {
-              const matched = state.campaigns.find((c) => c.title.includes(row.label.split(" — ")[0]));
-              const goal = matched?.goalAmount || 40000;
+            {campaigns.map((row) => {
+              const goal = row.goal;
               const pct = Math.min(100, Math.round((row.value / goal) * 100));
               return (
                 <div key={row.label}>
@@ -199,7 +202,7 @@ export default function AnalyticsAdminPage() {
             Beneficiaries by Region
           </h2>
           <BarChart
-            data={distributionByRegion}
+            data={regionalReach}
             height={220}
             ariaLabel="Beneficiaries reached by Moroccan region"
             format={(v) => `${v} people`}
@@ -225,7 +228,7 @@ export default function AnalyticsAdminPage() {
             <div style={{ padding: 14, borderRadius: 14, background: "var(--ath-majorelle-soft)" }}>
               <div className="ath-kpi-label" style={{ color: "#5B4BDB" }}>Top Requested Aid Category</div>
               <div style={{ fontSize: 16, fontWeight: 700, marginTop: 4 }}>
-                {aidByCategory[0].label} ({aidByCategory[0].value} req.)
+                {aidByCategory[0]?.label ?? "No requests"} ({aidByCategory[0]?.value ?? 0} req.)
               </div>
             </div>
           </div>

@@ -13,6 +13,7 @@ import FeaturedCampaign from "../components/campaigns/FeaturedCampaign";
 import CustomCursor from "../components/ui/CustomCursor";
 import Header from "../components/ui/Header";
 import {
+  fetchLiveAtlasCampaigns,
   getAtlasCampaigns,
   getAtlasCategories,
   type AtlasCampaign,
@@ -25,8 +26,20 @@ export default function CampaignsPage() {
   const [searchParams] = useSearchParams();
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const allCampaigns = useMemo(() => getAtlasCampaigns(), []);
+  const [allCampaigns, setAllCampaigns] = useState<AtlasCampaign[]>(() => getAtlasCampaigns());
   const categories = useMemo(() => getAtlasCategories(), []);
+
+  useEffect(() => {
+    let active = true;
+    void fetchLiveAtlasCampaigns().then((live) => {
+      if (active && live.length > 0) {
+        setAllCampaigns(live);
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const initialTypeParam = searchParams.get("type");
   const [selectedType, setSelectedType] = useState<"all" | AtlasCampaignType>(

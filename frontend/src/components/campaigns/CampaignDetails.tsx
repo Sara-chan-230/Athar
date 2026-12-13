@@ -1,9 +1,10 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import gsap from "gsap";
 import {
   ArrowUpRight,
   Calendar,
+  CheckCircle2,
   Clock,
   HeartHandshake,
   MapPin,
@@ -12,6 +13,9 @@ import {
   X,
 } from "lucide-react";
 import { formatShortDate, type AtlasCampaign } from "../../services/atlasService";
+import { useAuthUser } from "../../hooks/useAuthUser";
+import { submitVolunteerApplication } from "../../services/campaignsService";
+import { useToast } from "../../context/ToastContext";
 
 interface CampaignDetailsProps {
   campaign: AtlasCampaign | null;
@@ -25,6 +29,28 @@ export default function CampaignDetails({
   reducedMotion,
 }: CampaignDetailsProps) {
   const panelRef = useRef<HTMLDivElement>(null);
+  const user = useAuthUser();
+  const toast = useToast();
+
+  const [applyOpen, setApplyOpen] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<string>("");
+  const [notes, setNotes] = useState("");
+  const [availability, setAvailability] = useState("Weekends");
+  const [submitting, setSubmitting] = useState(false);
+  const [applyError, setApplyError] = useState<string | null>(null);
+  const [appliedSuccess, setAppliedSuccess] = useState(false);
+
+  useEffect(() => {
+    setApplyOpen(false);
+    setApplyError(null);
+    setAppliedSuccess(false);
+    setNotes("");
+    if (campaign?.sessions?.[0]) {
+      setSelectedSessionId(String(campaign.sessions[0].id));
+    } else {
+      setSelectedSessionId("");
+    }
+  }, [campaign]);
 
   useEffect(() => {
     if (!campaign) return;
@@ -51,6 +77,37 @@ export default function CampaignDetails({
   if (!campaign) return null;
 
   const isDonation = campaign.type === "donation";
+
+  const handleApplySubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!user || submitting) return;
+    setApplyError(null);
+    setSubmitting(true);
+    try {
+      await submitVolunteerApplication({
+        campaignId: String(campaign.id),
+        sessionId: selectedSessionId ? Number(selectedSessionId) : undefined,
+        fullName: user.full_name,
+        email: user.email,
+        availability,
+        notes: notes.trim() || "Ready to support this initiative.",
+      });
+      setAppliedSuccess(true);
+      toast.success(
+        "Volunteer application submitted",
+        `Your request for ${campaign.title} is now pending coordinator approval.`,
+      );
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Could not submit your volunteer application.";
+      setApplyError(msg);
+      toast.error("Application could not be submitted", msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center p-4 sm:p-6">
@@ -147,14 +204,13 @@ export default function CampaignDetails({
               </div>
               {(campaign.demo_donation_count ?? 0) > 0 && (
                 <p className="mt-2 text-[11px] leading-relaxed text-[#746e87]">
-                  Includes {campaign.demo_donation_count} local demo {campaign.demo_donation_count === 1 ? "submission" : "submissions"} ({(campaign.demo_collected_amount ?? 0).toLocaleString()} {campaign.currency}). No real money was transferred.
+                  Includes {campaign.demo_donation_count} recorded {campaign.demo_donation_count === 1 ? "contribution" : "contributions"} ({(campaign.demo_collected_amount ?? 0).toLocaleString()} {campaign.currency}).
                 </p>
               )}
 
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#12102B]/10 pt-5">
                 <p className="max-w-md text-xs leading-relaxed text-[#5d5780]">
-                  Helpers can record a donation in academic demo mode. No payment is collected
-                  or transferred.
+                  Helpers can record a contribution and download an official Athar confirmation receipt.
                 </p>
                 <Link
                   to={`/donate/${campaign.id}`}
@@ -237,20 +293,136 @@ export default function CampaignDetails({
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#12102B]/10 pt-5">
-                <p className="text-xs text-[#5d5780]">
-                  Sign in as a Helper to request participation in an open session.
-                </p>
-                <Link
-                  to="/login"
-                  onClick={onClose}
-                  className="inline-flex items-center gap-2 rounded-full bg-[#5B4BDB] px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110"
+              {appliedSuccess ? (
+                <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#0e9f6e]/30 bg-[#0e9f6e]/10 p-5">
+                  <div className="flex items-center gap-3 text-sm font-medium text-[#0e9f6e]">
+                    <CheckCircle2 size={20} aria-hidden="true" />
+                    <span>Application submitted! Track approval in your Helper Dashboard.</span>
+                  </div>
+                  <Link
+                    to="/helper"
+                    onClick={onClose}
+                    className="rounded-full bg-[#12102B] px-5 py-2 text-xs font-semibold text-white"
+                  >
+                    Open Helper Dashboard →
+                  </Link>
+                </div>
+              ) : applyOpen && user?.role === "helper" ? (
+                <form
+                  onSubmit={handleApplySubmit}
+                  className="space-y-4 rounded-2xl border border-[#5B4BDB]/25 bg-[#f7f7fc] p-5"
                 >
-                  <Users size={16} aria-hidden="true" />
-                  <span>Join campaign</span>
-                  <ArrowUpRight size={15} aria-hidden="true" />
-                </Link>
-              </div>
+                  <h4 className="text-sm font-semibold text-[#12102B]">
+                    Submit Session Participation Request
+                  </h4>
+                  {applyError && (
+                    <div className="rounded-xl border border-[#FF6B4A]/35 bg-[#FF6B4A]/10 px-4 py-2.5 text-xs text-[#b93822]">
+                      <p>{applyError}</p>
+                      {applyError.toLowerCase().includes("volunteer profile") && (
+                        <Link
+                          to="/helper"
+                          onClick={onClose}
+                          className="mt-1.5 inline-block font-semibold text-[#5B4BDB] underline"
+                        >
+                          Complete your Volunteer Profile in Helper Dashboard →
+                        </Link>
+                      )}
+                    </div>
+                  )}
+
+                  {campaign.sessions.length > 0 && (
+                    <div>
+                      <label className="block text-xs font-medium text-[#5d5780]">
+                        Select Session
+                      </label>
+                      <select
+                        value={selectedSessionId}
+                        onChange={(e) => setSelectedSessionId(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#12102B]/14 bg-white px-3.5 py-2.5 text-sm text-[#12102B]"
+                      >
+                        {campaign.sessions.map((s) => (
+                          <option key={s.id} value={s.id}>
+                            {s.title} — {formatShortDate(s.starts_at)} ({s.location})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#5d5780]">
+                      Availability Note
+                    </label>
+                    <input
+                      type="text"
+                      value={availability}
+                      onChange={(e) => setAvailability(e.target.value)}
+                      className="mt-1 w-full rounded-xl border border-[#12102B]/14 bg-white px-3.5 py-2.5 text-sm text-[#12102B]"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-[#5d5780]">
+                      Motivation Message
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={notes}
+                      onChange={(e) => setNotes(e.target.value)}
+                      placeholder="Share relevant experience or why you would like to join this session..."
+                      className="mt-1 w-full rounded-xl border border-[#12102B]/14 bg-white px-3.5 py-2.5 text-sm text-[#12102B]"
+                    />
+                  </div>
+
+                  <div className="flex justify-end gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setApplyOpen(false)}
+                      className="rounded-full border border-[#12102B]/15 px-5 py-2 text-xs font-medium text-[#5d5780]"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={submitting}
+                      className="cursor-pointer rounded-full bg-[#5B4BDB] px-6 py-2.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+                    >
+                      {submitting ? "Submitting..." : "Confirm Participation Request"}
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#12102B]/10 pt-5">
+                  <p className="text-xs text-[#5d5780]">
+                    {user?.role === "helper"
+                      ? "Apply directly to an upcoming field session with your Helper account."
+                      : "Sign in as a Helper to request participation in an open session."}
+                  </p>
+                  {user?.role === "helper" ? (
+                    <button
+                      type="button"
+                      onClick={() => setApplyOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#5B4BDB] px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110"
+                    >
+                      <Users size={16} aria-hidden="true" />
+                      <span>Join campaign</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </button>
+                  ) : (
+                    <Link
+                      to="/login"
+                      state={{ from: `/campaigns?id=${campaign.id}` }}
+                      onClick={onClose}
+                      className="inline-flex items-center gap-2 rounded-full bg-[#5B4BDB] px-7 py-3 text-sm font-semibold text-white transition hover:brightness-110"
+                    >
+                      <Users size={16} aria-hidden="true" />
+                      <span>Sign in to join</span>
+                      <ArrowUpRight size={15} aria-hidden="true" />
+                    </Link>
+                  )}
+                </div>
+              )}
             </div>
           )}
         </div>

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Lock, Save, ShieldCheck } from "lucide-react";
 import { useAdmin } from "../state/AdminStore";
 import { SectionHeader } from "../components/ui/primitives";
@@ -59,6 +59,10 @@ export default function SettingsAdminPage() {
   useSectionReveal(rootRef, { stagger: 0.05 });
 
   const [form, setForm] = useState(state.settings);
+
+  useEffect(() => {
+    setForm(state.settings);
+  }, [state.settings]);
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -162,7 +166,7 @@ export default function SettingsAdminPage() {
             </div>
             <span className="ath-tag">
               <Lock size={12} />
-              Enforced on Laravel API later
+              Enforced by Laravel API
             </span>
           </div>
 

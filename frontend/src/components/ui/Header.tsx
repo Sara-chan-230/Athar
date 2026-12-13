@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import gsap from "gsap";
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight, LogOut, UserRound, X } from "lucide-react";
 import AtharLogo from "./AtharLogo";
+import { useAuthUser } from "../../hooks/useAuthUser";
+import { clearAuthUser, getDashboardPath, getProfilePath } from "../../services/authService";
+import { useToast } from "../../context/ToastContext";
 
 export const MENU_PAGES = [
   {
@@ -49,6 +52,8 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
   const [menuOpen, setMenuOpen] = useState(false);
   const [overLight, setOverLight] = useState(false);
   const location = useLocation();
+  const user = useAuthUser();
+  const toast = useToast();
   const drawerRef = useRef<HTMLElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
 
@@ -173,35 +178,52 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
           </span>
         </Link>
 
-        <button
-          type="button"
-          data-cursor-hover
-          onClick={() => setMenuOpen(true)}
-          aria-expanded={menuOpen}
-          aria-controls="site-drawer"
-          aria-label="Open menu"
-          className={`pointer-events-auto group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-105 ${
-            overLight
-              ? "border-[#16103a]/15 bg-white/65 text-[#16103a] hover:border-[#5b2ee5]"
-              : "border-white/20 bg-white/[0.04] text-white hover:border-[#ff6b4a] hover:bg-white/[0.09]"
-          }`}
-        >
-          <div className="flex flex-col items-end gap-1.5">
-            <span
-              className={`block h-[1.5px] w-5 rounded-full transition-all duration-300 group-hover:w-3.5 ${
-                overLight ? "bg-[#16103a]" : "bg-white"
+        <div className="pointer-events-auto flex items-center gap-2">
+          {user && (
+            <Link
+              to={getProfilePath(user.role)}
+              data-cursor-hover
+              aria-label={`Open ${user.full_name}'s profile`}
+              title="Open profile"
+              className={`grid size-11 place-items-center rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-105 ${
+                overLight
+                  ? "border-[#16103a]/15 bg-white/65 text-[#16103a] hover:border-[#5b2ee5]"
+                  : "border-white/20 bg-white/[0.04] text-white hover:border-[#ff6b4a] hover:bg-white/[0.09]"
               }`}
-            />
-            <span className="flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#ff6b4a] transition-transform duration-300 group-hover:scale-125" />
+            >
+              <UserRound size={19} aria-hidden="true" />
+            </Link>
+          )}
+          <button
+            type="button"
+            data-cursor-hover
+            onClick={() => setMenuOpen(true)}
+            aria-expanded={menuOpen}
+            aria-controls="site-drawer"
+            aria-label="Open menu"
+            className={`group relative flex h-11 w-11 cursor-pointer items-center justify-center rounded-full border backdrop-blur-md transition-all duration-300 hover:scale-105 ${
+              overLight
+                ? "border-[#16103a]/15 bg-white/65 text-[#16103a] hover:border-[#5b2ee5]"
+                : "border-white/20 bg-white/[0.04] text-white hover:border-[#ff6b4a] hover:bg-white/[0.09]"
+            }`}
+          >
+            <div className="flex flex-col items-end gap-1.5">
               <span
-                className={`block h-[1.5px] w-3 rounded-full transition-all duration-300 group-hover:w-5 ${
+                className={`block h-[1.5px] w-5 rounded-full transition-all duration-300 group-hover:w-3.5 ${
                   overLight ? "bg-[#16103a]" : "bg-white"
                 }`}
               />
-            </span>
-          </div>
-        </button>
+              <span className="flex items-center gap-1">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#ff6b4a] transition-transform duration-300 group-hover:scale-125" />
+                <span
+                  className={`block h-[1.5px] w-3 rounded-full transition-all duration-300 group-hover:w-5 ${
+                    overLight ? "bg-[#16103a]" : "bg-white"
+                  }`}
+                />
+              </span>
+            </div>
+          </button>
+        </div>
       </header>
 
       {/* Redesigned Clean Light Architectural Right Drawer (Zero images, typographic editorial layout) */}
@@ -314,22 +336,61 @@ export default function Header({ reducedMotion = false }: { reducedMotion?: bool
               data-menu-row
               className="flex flex-wrap items-center justify-between gap-3 pt-4"
             >
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full border border-[#16103a]/15 bg-white px-4 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#5b2ee5]"
-                >
-                  Login
-                </Link>
-                <Link
-                  to="/register"
-                  onClick={() => setMenuOpen(false)}
-                  className="rounded-full bg-[#5b2ee5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
-                >
-                  Register
-                </Link>
-              </div>
+              {user ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to={getDashboardPath(user.role)}
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-full bg-[#5b2ee5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+                  >
+                    Dashboard ({user.role})
+                  </Link>
+                  <Link
+                    to={getProfilePath(user.role)}
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-full border border-[#16103a]/15 bg-white px-4 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#5b2ee5]"
+                  >
+                    My profile
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMenuOpen(false);
+                      void clearAuthUser().then(() => {
+                        toast.info("Signed out", "You have signed out of your Athar session.");
+                      });
+                    }}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#16103a]/15 bg-white px-4 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#ff6b4a]"
+                  >
+                    <LogOut size={14} aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-full border border-[#16103a]/15 bg-white px-4 py-2 text-xs font-medium text-[#16103a] transition hover:border-[#5b2ee5]"
+                  >
+                    Login
+                  </Link>
+                  <Link
+                    to="/register"
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-full bg-[#5b2ee5] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110"
+                  >
+                    Register
+                  </Link>
+                  <Link
+                    to="/internal/login"
+                    onClick={() => setMenuOpen(false)}
+                    className="rounded-full border border-[#5b2ee5]/25 bg-[#eceaff] px-4 py-2 text-xs font-semibold text-[#5b2ee5] transition hover:bg-[#5b2ee5] hover:text-white"
+                  >
+                    Staff Login
+                  </Link>
+                </div>
+              )}
 
               <Link
                 to="/campaigns"

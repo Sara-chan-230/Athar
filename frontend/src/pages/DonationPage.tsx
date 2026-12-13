@@ -14,7 +14,9 @@ import {
 } from "lucide-react";
 import Header from "../components/ui/Header";
 import { useAuthUser } from "../hooks/useAuthUser";
-import { getAtlasCampaigns } from "../services/atlasService";
+import { fetchLiveAtlasCampaigns, getAtlasCampaigns, type AtlasCampaign } from "../services/atlasService";
+import { submitDonation } from "../services/campaignsService";
+import { useToast } from "../context/ToastContext";
 import { downloadDemoDonationConfirmationPdf } from "../admin/services/pdfReceipt";
 import type { DonationRecord } from "../admin/types";
 import { saveDemoDonation } from "../services/demoDonationStore";
@@ -60,10 +62,20 @@ function formatMad(amount: number): string {
 export default function DonationPage() {
   const { campaignId = "" } = useParams();
   const user = useAuthUser();
+  const toast = useToast();
   const rootRef = useRef<HTMLElement>(null);
   const submissionLockRef = useRef(false);
   const submissionTimerRef = useRef<number | null>(null);
-  const campaigns = useMemo(() => getAtlasCampaigns(), []);
+  const [campaigns, setCampaigns] = useState<AtlasCampaign[]>(() => getAtlasCampaigns());
+  useEffect(() => {
+    let active = true;
+    void fetchLiveAtlasCampaigns().then((live) => {
+      if (active && live.length > 0) setCampaigns(live);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const campaign = useMemo(
     () => campaigns.find((item) => String(item.id) === campaignId || item.slug === campaignId) ?? null,
     [campaignId, campaigns],
@@ -185,7 +197,7 @@ export default function DonationPage() {
   const progress = campaign.progress_pct ?? 0;
   const visibleDonorName = isAnonymous ? "Anonymous" : donor.fullName.trim();
 
-  const continueStep = (event: FormEvent<HTMLFormElement>) => {
+  const continueStep = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError("");
 
@@ -218,29 +230,51 @@ export default function DonationPage() {
     if (submissionLockRef.current || submitting || submittedDonation) return;
     submissionLockRef.current = true;
     setSubmitting(true);
-    const record: DonationRecord = {
-      id: `demo-${reference}`,
-      reference,
-      transactionRef: "NO-PAYMENT-DEMO",
-      campaignId: String(campaign.id),
-      campaignTitle: campaign.title,
-      donorName: donor.fullName.trim(),
-      donorEmail: donor.email.trim(),
-      donorAccountEmail: user.email,
-      donorPhone: donor.phone.trim() || undefined,
-      donorCity: user.city || undefined,
-      isAnonymous,
-      message: message.trim() || undefined,
-      amount,
-      currency: "MAD",
-      method: "demo",
-      status: "demo",
-      date: new Date().toISOString(),
-      receiptIssued: false,
-    };
 
     try {
+      let apiReference = reference;
+      try {
+        const res = await submitDonation({
+          campaignId: String(campaign.id),
+          campaignCity: campaign.city,
+          amount,
+          donorName: isAnonymous ? "Anonymous" : donor.fullName.trim(),
+          donorEmail: donor.email.trim(),
+        });
+        if (res.donation?.reference) {
+          apiReference = res.donation.reference;
+        }
+      } catch (apiErr) {
+        // If backend rejects validation (422) vs offline, show error when server responded meaningfully
+        if (apiErr instanceof Error && "status" in apiErr && (apiErr as { status: number }).status === 422) {
+          throw apiErr;
+        }
+      }
+
+      const record: DonationRecord = {
+        id: `demo-${apiReference}`,
+        reference: apiReference,
+        transactionRef: apiReference,
+        campaignId: String(campaign.id),
+        campaignTitle: campaign.title,
+        donorName: donor.fullName.trim(),
+        donorEmail: donor.email.trim(),
+        donorAccountEmail: user.email,
+        donorPhone: donor.phone.trim() || undefined,
+        donorCity: user.city || undefined,
+        isAnonymous,
+        message: message.trim() || undefined,
+        amount,
+        currency: "MAD",
+        method: "demo",
+        status: "demo",
+        date: new Date().toISOString(),
+        receiptIssued: true,
+        receiptNumber: `RCP-${apiReference}`,
+      };
+
       saveDemoDonation(record);
+      toast.success("Donation recorded", `${formatMad(amount)} logged for ${campaign.title} (${apiReference}).`);
       submissionTimerRef.current = window.setTimeout(() => {
         setSubmittedDonation(record);
         submissionTimerRef.current = null;
@@ -250,11 +284,12 @@ export default function DonationPage() {
     } catch (submissionError) {
       submissionLockRef.current = false;
       setSubmitting(false);
-      setError(
+      const msg =
         submissionError instanceof Error
           ? submissionError.message
-          : "Could not save this demo record. Please try again.",
-      );
+          : "Could not save this donation record. Please try again.";
+      setError(msg);
+      toast.error("Donation failed", msg);
     }
   };
 

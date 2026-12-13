@@ -1,5 +1,6 @@
 export type DeliveryStatus =
   | "awaiting_pickup"
+  | "accepted"
   | "assigned"
   | "picked_up"
   | "in_progress"
@@ -41,7 +42,11 @@ export interface DistributorDistribution {
   timeline: DeliveryTimelineEntry[];
   note?: string;
   proofUrl?: string;
-  validationStatus?: "pending" | "validated" | "changes_requested";
+  distributorName: string;
+  proofId?: string;
+  proofName?: string;
+  proofMimeType?: string;
+  validationStatus?: "pending" | "validated" | "changes_requested" | "rejected";
 }
 
 export interface DistributorProfile {
@@ -49,6 +54,7 @@ export interface DistributorProfile {
   email: string;
   phone: string;
   city: string;
+  cityId: number | null;
   address: string;
   employeeId: string;
   vehicle: string;

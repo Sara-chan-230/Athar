@@ -35,7 +35,7 @@ class ProfileService
             'helper_profile' => $user->helperProfile,
             'volunteer_profile' => $user->volunteerProfile?->load(['skills', 'languages', 'certificates']),
             'beneficiary_profile' => $user->beneficiaryProfile,
-            'distributor_profile' => $user->distributorProfile,
+            'distributor_profile' => $user->distributorProfile?->load('city'),
         ];
     }
 
@@ -43,6 +43,7 @@ class ProfileService
     {
         $user->update([
             'name' => $data['name'] ?? $user->name,
+            'email' => $data['email'] ?? $user->email,
             'phone' => $data['phone'] ?? $user->phone,
         ]);
 
@@ -131,5 +132,17 @@ class ProfileService
         ]);
 
         return $profile->refresh();
+    }
+
+    public function updateDistributorPreferences(User $user, array $data): array
+    {
+        $user->update(['notification_preferences' => $data]);
+
+        return $user->refresh()->notification_preferences;
+    }
+
+    public function updatePassword(User $user, string $password): void
+    {
+        $user->update(['password' => $password]);
     }
 }

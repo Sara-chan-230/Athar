@@ -26,6 +26,11 @@ class BeneficiaryProfile extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class);
+    }
+
     public function aidRequests(): HasMany
     {
         return $this->hasMany(AidRequest::class);

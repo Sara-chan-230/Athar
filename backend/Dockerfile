@@ -33,8 +33,9 @@ COPY . .
 # Install PHP dependencies
 RUN composer install --no-dev --optimize-autoloader
 
-# Fix storage permissions
-RUN chown -R www-data:www-data storage bootstrap/cache \
+# Create Laravel runtime directories and fix storage permissions
+RUN mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache \
+    && chown -R www-data:www-data storage bootstrap/cache \
     && chmod -R 775 storage bootstrap/cache
 
 # Copy and set entrypoint

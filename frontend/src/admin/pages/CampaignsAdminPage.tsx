@@ -136,9 +136,9 @@ export default function CampaignsAdminPage() {
         action === "cancel"
           ? "Required for donor trust & historical transparency."
           : undefined,
-      onConfirm: (note) => {
+      onConfirm: async (note) => {
         setConfirmReq(null);
-        const ok = actions.runCampaignAction(campaign.id, action, { note });
+        const ok = await actions.runCampaignAction(campaign.id, action, { note });
         if (ok && action === "delete") {
           setSelectedId(null);
         }
@@ -183,10 +183,10 @@ export default function CampaignsAdminPage() {
     reader.readAsDataURL(file);
   };
 
-  const handleSaveCampaign = (e: React.FormEvent) => {
+  const handleSaveCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
     if (editingId) {
-      actions.editCampaign(editingId, {
+      await actions.editCampaign(editingId, {
         title: formTitle.trim(),
         city: formCity,
         category: formCategory,
@@ -198,7 +198,7 @@ export default function CampaignsAdminPage() {
       });
       setCreateOpen(false);
     } else {
-      const id = actions.createDraftCampaign({
+      const id = await actions.createDraftCampaign({
         title: formTitle,
         kind: formKind,
         city: formCity,
@@ -788,7 +788,7 @@ export default function CampaignsAdminPage() {
         </h2>
         <p style={{ fontSize: 13.5, color: "var(--ath-mute)", margin: "0 0 20px" }}>
           {editingId
-            ? "Changes take effect locally across this control center session."
+            ? "Changes are saved to the database."
             : "Starts cleanly as a Draft with zero donations or participation records."}
         </p>
 
