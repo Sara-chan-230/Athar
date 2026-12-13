@@ -6,6 +6,7 @@ import {
   LogOut, Menu, Search, Settings, UserRound, X,
 } from "lucide-react";
 import AtharLogo from "../../components/ui/AtharLogo";
+import { PageLoader } from "../../components/ui/LoadingSpinner";
 import { usePageEnter } from "../../admin/hooks/motion";
 import { useBeneficiary } from "../BeneficiaryStore";
 
@@ -82,7 +83,10 @@ function NavGroupView({ group, activePath, collapsed, onNavigate }: {
 export default function BeneficiaryShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile, requests, distributions, notifications, markNotificationRead, markAllNotificationsRead } = useBeneficiary();
+  const {
+    profile, requests, distributions, notifications, markNotificationRead, markAllNotificationsRead,
+    isLoading, loadError, reload,
+  } = useBeneficiary();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -219,7 +223,13 @@ export default function BeneficiaryShell({ children }: { children: ReactNode }) 
       <nav className="ath-mobile-nav" aria-label="Beneficiary sections">
         {GROUPS.flatMap((group) => group.items).map((item) => <NavLink key={item.path} to={item.path} end={item.exact} className={({ isActive }) => `ath-mobile-link${isActive ? " is-active" : ""}`}><item.icon size={14} />{item.label}</NavLink>)}
       </nav>
-      <main className="ath-content" ref={contentRef}>{children}</main>
+      <main className="ath-content" ref={contentRef}>
+        {isLoading
+          ? <PageLoader label="Loading beneficiary dashboard" className="min-h-[50vh]" />
+          : loadError
+            ? <div className="beneficiary-page"><section className="ath-card ath-card-pad" role="alert"><h2>Beneficiary data is unavailable</h2><p>{loadError}</p><button type="button" className="ath-btn ath-btn-primary" onClick={() => { void reload(); }}>Try again</button></section></div>
+            : children}
+      </main>
     </div>
   </div>;
 }

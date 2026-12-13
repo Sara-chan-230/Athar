@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Bell, Globe2, KeyRound, LockKeyhole, ShieldCheck } from "lucide-react";
 import { Link } from "react-router-dom";
+import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import { apiRequest } from "../../services/apiClient";
 import { useHelper } from "../HelperStore";
 import { HelperPageHeader } from "../components/HelperPageParts";
@@ -90,7 +91,7 @@ export default function HelperSettingsPage() {
           <label className="helper-setting-row"><span><strong>Volunteering reminders</strong><small>Reminders about session requests and upcoming activities.</small></span><input type="checkbox" disabled={loading || saving} checked={preferences.volunteerReminders} onChange={(event) => { void updatePreference("volunteerReminders", event.target.checked); }} /></label>
           <label className="helper-setting-row"><span><strong>Monthly impact summary</strong><small>A summary of your recorded contributions.</small></span><input type="checkbox" disabled={loading || saving} checked={preferences.monthlySummary} onChange={(event) => { void updatePreference("monthlySummary", event.target.checked); }} /></label>
         </div>
-        <div className="helper-setting-footer"><span>{loading ? "Loading preferences…" : saving ? "Saving to Athar…" : "Changes are saved to your account."}</span></div>
+        <div className="helper-setting-footer"><span aria-live="polite">{loading || saving ? <LoadingSpinner label={loading ? "Loading preferences" : "Saving settings"} size="sm" /> : "Changes are saved to your account."}</span></div>
       </section>
       <section data-enter className="ath-card ath-card-pad">
         <div className="helper-panel-heading"><div><p className="ath-eyebrow">PREFERENCES</p><h2>Language</h2></div><span className="helper-settings-icon"><Globe2 size={17} /></span></div>
@@ -105,7 +106,7 @@ export default function HelperSettingsPage() {
           <label className="helper-form-field"><span>New password</span><input className="ath-input" type="password" autoComplete="new-password" value={passwordValues.next} onChange={(event) => setPasswordValues((current) => ({ ...current, next: event.target.value }))} required minLength={12} /></label>
           <label className="helper-form-field"><span>Confirm new password</span><input className="ath-input" type="password" autoComplete="new-password" value={passwordValues.confirmation} onChange={(event) => setPasswordValues((current) => ({ ...current, confirmation: event.target.value }))} required minLength={12} /></label>
           {passwordError && <p className="helper-form-error" role="alert">{passwordError}</p>}
-          <div className="ath-dialog-actions"><button type="button" className="ath-btn ath-btn-quiet" onClick={() => setPasswordOpen(false)}>Cancel</button><button type="submit" className="ath-btn ath-btn-primary" disabled={saving}>Save password</button></div>
+          <div className="ath-dialog-actions"><button type="button" className="ath-btn ath-btn-quiet" onClick={() => setPasswordOpen(false)}>Cancel</button><button type="submit" className="ath-btn ath-btn-primary" disabled={saving} aria-label={saving ? "Saving password" : undefined}>{saving ? <LoadingSpinner label="Saving password" size="sm" /> : "Save password"}</button></div>
         </form>}
         <div className="helper-security-option"><span className="helper-settings-icon soft"><LockKeyhole size={16} /></span><span><strong>Active session</strong><small>Your current helper dashboard session on this device.</small></span><span className="helper-session-secure">Current</span></div>
         <Link className="helper-security-contact" to="/contact">Need help with your account? Contact Athar support.</Link>

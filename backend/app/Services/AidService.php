@@ -11,11 +11,13 @@ use Illuminate\Support\Str;
 
 class AidService
 {
+    public function __construct(private readonly BeneficiaryNotificationService $beneficiaryNotifications) {}
+
     public function forUser(User $user)
     {
         return AidRequest::query()
             ->where('beneficiary_profile_id', $user->beneficiaryProfile?->id)
-            ->with(['documents', 'statusHistories'])
+            ->with(['category', 'documents.category', 'statusHistories'])
             ->latest()
             ->get();
     }
@@ -54,6 +56,12 @@ class AidService
                 'decision' => 'Submitted',
                 'note' => 'Aid request submitted.',
             ]);
+            $this->beneficiaryNotifications->aidRequestUpdated(
+                $request,
+                'Your request has been received',
+                "{$request->reference} is now in the submitted queue.",
+                'success',
+            );
 
             return $request->load(['documents', 'statusHistories']);
         });
@@ -122,6 +130,17 @@ class AidService
             'decision' => $data['decision'] ?? 'Administrative review',
             'note' => $data['note'] ?? null,
         ]);
+        $statusLabel = str_replace('_', ' ', $data['status']);
+        $message = "{$aidRequest->reference} is now {$statusLabel}.";
+        if (! empty($data['note'])) {
+            $message .= ' '.$data['note'];
+        }
+        $this->beneficiaryNotifications->aidRequestUpdated(
+            $aidRequest,
+            'Your aid request was updated',
+            $message,
+            $data['status'] === 'approved' || $data['status'] === 'fulfilled' ? 'success' : 'info',
+        );
 
         return $aidRequest->refresh();
     }

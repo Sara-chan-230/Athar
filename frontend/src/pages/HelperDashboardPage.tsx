@@ -14,6 +14,7 @@ import {
   Users,
 } from "lucide-react";
 import Header from "../components/ui/Header";
+import { LoadingSpinner, PageLoader } from "../components/ui/LoadingSpinner";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { clearAuthUser, persistAuthUser } from "../services/authService";
 import { apiRequest } from "../services/apiClient";
@@ -448,9 +449,7 @@ export default function HelperDashboardPage({
         </div>
 
         {loading ? (
-          <div className="mt-8 rounded-[24px] border border-[#12102B]/10 bg-white p-12 text-center text-sm text-[#5d5780]">
-            Synchronizing your Helper workspace with Athar API...
-          </div>
+          <PageLoader label="Loading helper workspace" className="mt-8 min-h-48 rounded-[24px] border border-[#12102B]/10 bg-white p-12" />
         ) : (
           <div className="mt-6">
             {tab === "overview" && (
@@ -727,8 +726,9 @@ export default function HelperDashboardPage({
                     type="submit"
                     disabled={savingVol}
                     className="cursor-pointer rounded-full bg-[#5B4BDB] px-7 py-3 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
+                    aria-label={savingVol ? "Submitting volunteer profile" : undefined}
                   >
-                    {savingVol ? "Submitting..." : "Submit Volunteer Profile for Review"}
+                    {savingVol ? <LoadingSpinner label="Submitting volunteer profile" size="sm" /> : "Submit Volunteer Profile for Review"}
                   </button>
                 </form>
 
@@ -759,8 +759,9 @@ export default function HelperDashboardPage({
                       type="submit"
                       disabled={uploadingCert || !volunteerProfile?.id}
                       className="w-full cursor-pointer rounded-full bg-[#FF6B4A] px-5 py-2.5 text-xs font-semibold text-[#1a0a05] disabled:opacity-50"
+                      aria-label={uploadingCert ? "Uploading certificate" : undefined}
                     >
-                      {uploadingCert ? "Uploading..." : "Upload Certificate"}
+                      {uploadingCert ? <LoadingSpinner label="Uploading certificate" size="sm" /> : "Upload Certificate"}
                     </button>
                     {!volunteerProfile?.id && (
                       <p className="text-[11px] text-[#5d5780]">
@@ -908,8 +909,9 @@ export default function HelperDashboardPage({
                   type="submit"
                   disabled={savingProfile}
                   className="cursor-pointer rounded-full bg-[#FF6B4A] px-7 py-3 text-xs font-semibold text-[#1a0a05]"
+                  aria-label={savingProfile ? "Saving helper profile" : undefined}
                 >
-                  {savingProfile ? "Saving..." : "Save Helper Profile"}
+                  {savingProfile ? <LoadingSpinner label="Saving helper profile" size="sm" /> : "Save Helper Profile"}
                 </button>
               </form>
             )}

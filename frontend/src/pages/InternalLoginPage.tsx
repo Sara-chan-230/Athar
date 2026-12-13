@@ -1,8 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type FormEvent, type PointerEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ArrowRight, Eye, EyeOff, LoaderCircle, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck } from "lucide-react";
 import gsap from "gsap";
 import AtharLogo from "../components/ui/AtharLogo";
+import { LoadingSpinner } from "../components/ui/LoadingSpinner";
 import {
   isInternalAuthPreview,
   loginInternalUser,
@@ -292,12 +293,9 @@ export default function InternalLoginPage() {
                 </>
               )}
 
-              <button className="ia-submit ia-form-content" type="submit" disabled={loading}>
+              <button className="ia-submit ia-form-content" type="submit" disabled={loading} aria-label={loading ? (mode === "login" ? "Signing in" : "Sending recovery request") : undefined}>
                 {loading ? (
-                  <>
-                    <LoaderCircle size={17} className="ia-spinner" aria-hidden="true" />
-                    {mode === "login" ? "Signing in..." : "Sending request..."}
-                  </>
+                  <LoadingSpinner label={mode === "login" ? "Signing in" : "Sending recovery request"} size="sm" />
                 ) : (
                   <>
                     {mode === "login" ? "Sign In to Athar" : "Send Recovery Link"}

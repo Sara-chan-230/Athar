@@ -83,6 +83,11 @@
   color: var(--ath-ink);
 }
 
+.helper-admin .helper-notification-popover {
+  max-height: min(72vh, 560px);
+  overflow-y: auto;
+}
+
 .helper-admin .helper-search-popover {
   left: 0;
   right: auto;
@@ -158,6 +163,77 @@
   color: var(--ath-majorelle);
   font-size: 11px;
   font-weight: 700;
+}
+
+.helper-admin .helper-popover-heading > button {
+  padding: 3px 6px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--ath-majorelle);
+  font-size: 10px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.helper-admin .helper-popover-heading > button:disabled {
+  color: var(--ath-mute);
+  cursor: default;
+}
+
+.helper-admin .helper-notification-record {
+  display: flex;
+  align-items: stretch;
+  border-bottom: 1px solid var(--ath-line);
+}
+
+.helper-admin .helper-notification-record.is-unread {
+  background: #f7f6fc;
+}
+
+.helper-admin .helper-notification-open,
+.helper-admin .helper-notification-read {
+  border: 0;
+  background: transparent;
+  color: var(--ath-ink);
+  cursor: pointer;
+}
+
+.helper-admin .helper-notification-open {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 10px 12px 14px;
+  text-align: left;
+}
+
+.helper-admin .helper-notification-open:hover,
+.helper-admin .helper-notification-read:hover {
+  background: #f0eef9;
+}
+
+.helper-admin .helper-notification-open > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--ath-majorelle);
+}
+
+.helper-admin .helper-notification-open > span {
+  min-width: 0;
+}
+
+.helper-admin .helper-notification-open small {
+  overflow-wrap: anywhere;
+}
+
+.helper-admin .helper-notification-read {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  color: var(--ath-majorelle);
 }
 
 .helper-admin .helper-notification-popover > button {

@@ -12,6 +12,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { formatShortDate, type AtlasCampaign } from "../../services/atlasService";
 import { useAuthUser } from "../../hooks/useAuthUser";
 import { submitVolunteerApplication } from "../../services/campaignsService";
@@ -386,9 +387,10 @@ export default function CampaignDetails({
                     <button
                       type="submit"
                       disabled={submitting}
+                      aria-label={submitting ? "Submitting participation request" : undefined}
                       className="cursor-pointer rounded-full bg-[#5B4BDB] px-6 py-2.5 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
                     >
-                      {submitting ? "Submitting..." : "Confirm Participation Request"}
+                      {submitting ? <LoadingSpinner label="Submitting participation request" size="sm" /> : "Confirm Participation Request"}
                     </button>
                   </div>
                 </form>

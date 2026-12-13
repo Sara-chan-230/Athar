@@ -48,7 +48,7 @@ class AidRequestController extends Controller
             );
         }
 
-        return response()->json($aidRequest->load('documents'), 201);
+        return response()->json($aidRequest->load(['category', 'documents.category', 'statusHistories']), 201);
     }
 
     public function respond(AidRequest $aidRequest, Request $request): JsonResponse
@@ -70,7 +70,7 @@ class AidRequestController extends Controller
             );
         }
 
-        return response()->json($aidRequest->load(['documents', 'responses']));
+        return response()->json($aidRequest->load(['category', 'documents.category', 'responses', 'statusHistories']));
     }
 
     public function review(AidRequest $aidRequest, Request $request): JsonResponse

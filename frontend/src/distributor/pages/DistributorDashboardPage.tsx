@@ -46,7 +46,6 @@ export default function DistributorDashboardPage() {
         ))}
       </div>
 
-      {loading && <div className="ath-card ath-card-flat" style={{ padding: 20 }}>Loading your delivery workspace…</div>}
       {!loading && distributions.length === 0 && (
         <div className="ath-card ath-card-flat" style={{ padding: 24, marginBottom: 18 }}>No distributions are currently assigned to your account.</div>
       )}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { CheckCircle2, Eye, EyeOff, Upload } from "lucide-react";
+import { LoadingSpinner } from "../ui/LoadingSpinner";
 import {
   persistAuthUser,
   registerUser,
@@ -408,11 +409,12 @@ export default function RegisterForm({
           <button
             type="submit"
             disabled={loading || isTransitioning}
+            aria-label={loading ? "Creating account" : undefined}
             onMouseEnter={onFocusField}
             className="inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-[#FF6B4A] px-6 py-3.5 text-sm font-semibold text-[#1a0a05] shadow-[0_12px_28px_-10px_rgba(255,107,74,0.6)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading
-              ? "Creating account..."
+              ? <LoadingSpinner label="Creating account" size="sm" />
               : `Create ${selectedRole === "helper" ? "Helper" : "Beneficiary"} Account →`}
           </button>
         </div>

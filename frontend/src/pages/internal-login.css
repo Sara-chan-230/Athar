@@ -441,10 +441,6 @@
   opacity: 0.72;
 }
 
-.ia-spinner {
-  animation: ia-spin 900ms linear infinite;
-}
-
 .ia-message {
   display: flex;
   align-items: flex-start;
@@ -515,10 +511,6 @@
   padding-top: 24px;
   color: #9793a8;
   font-size: 10px;
-}
-
-@keyframes ia-spin {
-  to { transform: rotate(360deg); }
 }
 
 @media (max-width: 960px) {

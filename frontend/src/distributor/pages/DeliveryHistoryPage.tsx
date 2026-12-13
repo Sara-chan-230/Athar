@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, Eye, Search } from "lucide-react";
+import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import { SectionHeader, StatusPill } from "../../admin/components/ui/primitives";
 import Drawer from "../../admin/components/ui/Drawer";
 import { useDistributor } from "../DistributorStore";
@@ -85,8 +86,8 @@ export default function DeliveryHistoryPage() {
               </div>
             </div>
             <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
-              <button type="button" className="ath-btn ath-btn-primary" disabled={!selected.proofId || loadingProof} onClick={() => void openProof()}>
-                <Download size={14} /> Open proof
+              <button type="button" className="ath-btn ath-btn-primary" disabled={!selected.proofId || loadingProof} aria-label={loadingProof ? "Loading proof of delivery" : undefined} onClick={() => void openProof()}>
+                {loadingProof ? <LoadingSpinner label="Loading proof of delivery" size="sm" /> : <><Download size={14} /> Open proof</>}
               </button>
             </div>
           </div>

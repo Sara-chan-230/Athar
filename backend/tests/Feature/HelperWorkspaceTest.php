@@ -67,6 +67,7 @@ class HelperWorkspaceTest extends TestCase
         $this->putJson('/api/profile/volunteer', [
             'submit' => true,
             'date_of_birth' => '1998-04-12',
+            'city' => 'Tangier',
             'city_id' => $cityId,
             'emergency_contact_name' => 'Samira',
             'emergency_contact_phone' => '+212 611-111-111',
@@ -121,6 +122,80 @@ class HelperWorkspaceTest extends TestCase
             ->assertOk()
             ->assertJson($preferences);
         $this->assertSame($preferences, $helper->fresh()->notification_preferences);
+    }
+
+    public function test_helper_can_save_a_volunteer_draft_with_an_unlisted_moroccan_city_and_empty_preferences(): void
+    {
+        $this->seed();
+        $helper = User::where('email', 'helper.preview@athar.test')->firstOrFail();
+
+        $this->actingAs($helper)
+            ->putJson('/api/profile/volunteer', [
+                'submit' => false,
+                'city' => 'Ouarzazate',
+                'city_id' => null,
+                'skills' => [],
+                'languages' => [],
+                'preferred_categories' => [],
+                'preferred_time_slots' => [],
+            ])
+            ->assertOk()
+            ->assertJsonPath('city.name', 'Ouarzazate')
+            ->assertJsonPath('status', 'in_progress');
+
+        $this->assertDatabaseHas('cities', ['name' => 'Ouarzazate']);
+        $this->assertDatabaseHas('volunteer_profiles', [
+            'user_id' => $helper->id,
+            'status' => 'in_progress',
+            'preferred_time_slots' => '[]',
+        ]);
+    }
+
+    public function test_admin_volunteer_reviews_create_helper_notifications_that_can_be_marked_read(): void
+    {
+        $this->seed();
+        $helper = User::where('email', 'helper.preview@athar.test')->firstOrFail();
+        $admin = User::where('email', 'admin.preview@athar.test')->firstOrFail();
+        $profile = $helper->volunteerProfile()->firstOrFail();
+
+        $this->actingAs($admin)
+            ->patchJson("/api/admin/volunteers/{$profile->id}/review", [
+                'status' => 'changes_requested',
+                'note' => 'Please update your availability.',
+            ])
+            ->assertOk();
+
+        $this->patchJson("/api/admin/volunteers/{$profile->id}/review", [
+            'status' => 'approved',
+            'note' => 'Your profile is approved.',
+        ])->assertOk();
+
+        $session = VolunteerSession::firstOrFail();
+        $application = VolunteerApplication::create([
+            'volunteer_profile_id' => $profile->id,
+            'session_id' => $session->id,
+            'status' => 'pending',
+            'attendance_status' => 'pending',
+            'motivation' => 'I want to help.',
+            'applied_at' => now(),
+        ]);
+        $this->patchJson("/api/admin/volunteer-applications/{$application->id}/review", [
+            'status' => 'approved',
+        ])->assertOk();
+
+        $this->actingAs($helper)
+            ->getJson('/api/notifications')
+            ->assertOk()
+            ->assertJsonPath('unread_count', 3)
+            ->assertJsonFragment(['title' => 'Your volunteer profile was updated'])
+            ->assertJsonFragment(['title' => 'Your session request was updated']);
+
+        $firstNotification = $helper->notifications()->oldest()->firstOrFail();
+        $this->postJson("/api/notifications/{$firstNotification->id}/read")->assertOk();
+        $this->getJson('/api/notifications')->assertJsonPath('unread_count', 2);
+
+        $this->postJson('/api/notifications/read-all')->assertOk();
+        $this->getJson('/api/notifications')->assertJsonPath('unread_count', 0);
     }
 
     public function test_helper_can_submit_and_cancel_an_upcoming_session_request(): void

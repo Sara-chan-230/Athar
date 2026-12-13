@@ -5,7 +5,7 @@ import { BeneficiaryNotice, BeneficiaryPageHeader } from "../components/Benefici
 import { useBeneficiary } from "../BeneficiaryStore";
 
 export default function BeneficiaryProfilePage() {
-  const { profile, updateProfile } = useBeneficiary();
+  const { profile, cities, updateProfile } = useBeneficiary();
   const [form, setForm] = useState({
     fullName: profile.fullName,
     phone: profile.phone,
@@ -26,7 +26,7 @@ export default function BeneficiaryProfilePage() {
     setForm((current) => ({ ...current, [key]: value }));
     setError("");
   };
-  const save = (event: FormEvent<HTMLFormElement>) => {
+  const save = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const householdSize = Number(form.householdSize);
     if (form.fullName.trim().length < 3 || !form.city.trim()) {
@@ -41,7 +41,7 @@ export default function BeneficiaryProfilePage() {
       setError("Enter a valid phone number or leave the field blank.");
       return;
     }
-    if (updateProfile({
+    if (await updateProfile({
       fullName: form.fullName.trim(),
       phone: form.phone.trim(),
       city: form.city.trim(),
@@ -70,14 +70,14 @@ export default function BeneficiaryProfilePage() {
           <label className="beneficiary-field"><span>Full name <b>Required</b></span><input className="ath-input" value={form.fullName} onChange={(event) => update("fullName", event.target.value)} autoComplete="name" maxLength={100} /></label>
           <label className="beneficiary-field"><span>Email address <small>Contact support to change</small></span><input className="ath-input" value={profile.email} readOnly aria-readonly="true" /></label>
           <label className="beneficiary-field"><span>Phone number <small>Optional</small></span><input className="ath-input" type="tel" value={form.phone} onChange={(event) => update("phone", event.target.value)} autoComplete="tel" placeholder="+212 ..." /></label>
-          <label className="beneficiary-field"><span>City <b>Required</b></span><input className="ath-input" value={form.city} onChange={(event) => update("city", event.target.value)} autoComplete="address-level2" maxLength={80} /></label>
+          <label className="beneficiary-field"><span>City <b>Required</b></span><select className="ath-input" value={form.city} onChange={(event) => update("city", event.target.value)} autoComplete="address-level2"><option value="">Choose your city</option>{form.city && !cities.some((city) => city.name === form.city) && <option value={form.city}>{form.city}</option>}{cities.map((city) => <option key={city.id} value={city.name}>{city.name}</option>)}</select></label>
           <label className="beneficiary-field beneficiary-field-wide"><span>Full address <small>Optional · visible only to authorized staff</small></span><input className="ath-input" value={form.address} onChange={(event) => update("address", event.target.value)} autoComplete="street-address" maxLength={200} placeholder="Street, neighborhood, and city" /></label>
           <label className="beneficiary-field"><span>Household size <b>Required</b></span><input className="ath-input" type="number" min="1" max="30" step="1" value={form.householdSize} onChange={(event) => update("householdSize", event.target.value)} /><small>Include all people in your household.</small></label>
           <label className="beneficiary-field beneficiary-field-wide"><span>Brief household situation <small>Optional · private</small></span><textarea className="ath-input" rows={4} maxLength={1000} value={form.situation} onChange={(event) => update("situation", event.target.value)} placeholder="Share relevant context to help the Athar team understand your circumstances." /></label>
         </div>
         {error && <p className="beneficiary-form-error" role="alert">{error}</p>}
         <div className="beneficiary-profile-form-footer"><p>{changed ? "You have unsaved changes." : "Your profile is up to date."}</p><button className="ath-btn ath-btn-primary" type="submit" disabled={!changed}><Save size={14} /> Save changes</button></div>
-        <div className="beneficiary-profile-save-note"><CheckCircle2 size={13} /><span>Changes are saved to this browser preview and do not update a server account.</span></div>
+        <div className="beneficiary-profile-save-note"><CheckCircle2 size={13} /><span>Your profile changes are saved to your Athar account.</span></div>
       </form>
     </div>
   </div>;

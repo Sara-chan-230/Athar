@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import Drawer from "../../admin/components/ui/Drawer";
 import { EmptyState, StatusPill } from "../../admin/components/ui/primitives";
+import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import type { AidDocument, AidRequest } from "../../admin/types";
 import { useBeneficiary } from "../BeneficiaryStore";
 import {
@@ -77,6 +78,7 @@ function RequestDetail({ request, onClose }: { request: AidRequest; onClose: () 
   const [followUpError, setFollowUpError] = useState("");
   const [followUpSaved, setFollowUpSaved] = useState(false);
   const [uploadingFollowUp, setUploadingFollowUp] = useState(false);
+  const [savingFollowUp, setSavingFollowUp] = useState(false);
   const download = (document: AidDocument) => {
     if (!document.previewUrl) {
       notify("info", "Sample document only", "The original sample file is not included in this local preview.");
@@ -114,17 +116,22 @@ function RequestDetail({ request, onClose }: { request: AidRequest; onClose: () 
       setUploadingFollowUp(false);
     }
   };
-  const submitFollowUp = () => {
+  const submitFollowUp = async () => {
     if (!followUpNote.trim() && followUpDocuments.length === 0) {
       setFollowUpError("Add a short response or attach at least one document.");
       return;
     }
-    if (respondToRequest(request.id, followUpNote, followUpDocuments)) {
-      setFollowUpSaved(true);
-      setFollowUpOpen(false);
-      setFollowUpNote("");
-      setFollowUpDocuments([]);
-      setFollowUpError("");
+    setSavingFollowUp(true);
+    try {
+      if (await respondToRequest(request.id, followUpNote, followUpDocuments)) {
+        setFollowUpSaved(true);
+        setFollowUpOpen(false);
+        setFollowUpNote("");
+        setFollowUpDocuments([]);
+        setFollowUpError("");
+      }
+    } finally {
+      setSavingFollowUp(false);
     }
   };
   return <Drawer open onClose={onClose} labelledBy="beneficiary-request-title" className="athar-admin beneficiary-admin">
@@ -138,7 +145,7 @@ function RequestDetail({ request, onClose }: { request: AidRequest; onClose: () 
     {request.status === "need_info" && <section className="beneficiary-followup-section">
       {followUpSaved && <div className="beneficiary-detail-alert"><CheckCircle2 size={14} /><span><strong>Your response was submitted</strong><small>The request remains Information Needed until Athar reviews your update.</small></span></div>}
       {!followUpOpen && <button type="button" className="ath-btn ath-btn-primary ath-btn-sm" onClick={() => setFollowUpOpen(true)}><Upload size={13} /> Provide requested information</button>}
-      {followUpOpen && <div className="beneficiary-followup-form"><h3>Respond to the review team</h3><p>Your update is private and will be added to the request history. Its status will not change until the review team responds.</p><label className="beneficiary-field"><span>Response <small>Optional if you attach a document</small></span><textarea className="ath-input" rows={3} maxLength={700} value={followUpNote} onChange={(event) => setFollowUpNote(event.target.value)} placeholder="Add a note about the information you are providing." /></label><label className="beneficiary-upload-inline"><Upload size={14} /><span>{uploadingFollowUp ? "Reading files…" : "Attach PDF or image files · 1 MB each · max 3"}</span><input type="file" accept=".pdf,image/*" multiple disabled={uploadingFollowUp} onChange={addFollowUpFiles} /></label>{followUpDocuments.map((document) => <div className="beneficiary-followup-file" key={document.id}><FileText size={13} /><span>{document.name} · {document.size}</span><button type="button" onClick={() => setFollowUpDocuments((current) => current.filter((item) => item.id !== document.id))} aria-label={`Remove ${document.name}`}><X size={13} /></button></div>)}{followUpError && <p className="beneficiary-form-error" role="alert">{followUpError}</p>}<div className="beneficiary-followup-actions"><button type="button" className="ath-btn ath-btn-quiet ath-btn-sm" onClick={() => { setFollowUpOpen(false); setFollowUpError(""); }}>Cancel</button><button type="button" className="ath-btn ath-btn-primary ath-btn-sm" disabled={uploadingFollowUp} onClick={submitFollowUp}>Submit update <ArrowRight size={13} /></button></div></div>}
+      {followUpOpen && <div className="beneficiary-followup-form"><h3>Respond to the review team</h3><p>Your update is private and will be added to the request history. Its status will not change until the review team responds.</p><label className="beneficiary-field"><span>Response <small>Optional if you attach a document</small></span><textarea className="ath-input" rows={3} maxLength={700} value={followUpNote} onChange={(event) => setFollowUpNote(event.target.value)} placeholder="Add a note about the information you are providing." /></label><label className="beneficiary-upload-inline" aria-busy={uploadingFollowUp}><Upload size={14} /><span>{uploadingFollowUp ? <LoadingSpinner label="Reading supporting files" size="sm" /> : "Attach PDF or image files · 1 MB each · max 3"}</span><input type="file" accept=".pdf,image/*" multiple disabled={uploadingFollowUp || savingFollowUp} onChange={addFollowUpFiles} /></label>{followUpDocuments.map((document) => <div className="beneficiary-followup-file" key={document.id}><FileText size={13} /><span>{document.name} · {document.size}</span><button type="button" disabled={savingFollowUp} onClick={() => setFollowUpDocuments((current) => current.filter((item) => item.id !== document.id))} aria-label={`Remove ${document.name}`}><X size={13} /></button></div>)}{followUpError && <p className="beneficiary-form-error" role="alert">{followUpError}</p>}<div className="beneficiary-followup-actions"><button type="button" className="ath-btn ath-btn-quiet ath-btn-sm" disabled={savingFollowUp} onClick={() => { setFollowUpOpen(false); setFollowUpError(""); }}>Cancel</button><button type="button" className="ath-btn ath-btn-primary ath-btn-sm" disabled={uploadingFollowUp || savingFollowUp} aria-label={savingFollowUp ? "Submitting information update" : undefined} onClick={() => { void submitFollowUp(); }}>{savingFollowUp ? <LoadingSpinner label="Submitting information update" size="sm" /> : <>Submit update <ArrowRight size={13} /></>}</button></div></div>}
     </section>}
     <section className="beneficiary-detail-section"><h3>Request overview</h3><dl className="beneficiary-detail-grid">
       <div><dt>Category</dt><dd>{request.category}</dd></div><div><dt>Assistance</dt><dd>{request.assistanceType}</dd></div>
@@ -162,6 +169,7 @@ function RequestForm({ onClose }: { onClose: () => void }) {
   const [confirmed, setConfirmed] = useState(false);
   const [error, setError] = useState("");
   const [submittedReference, setSubmittedReference] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const [draftLoaded, setDraftLoaded] = useState(false);
   const [draftError, setDraftError] = useState("");
   const categoryOptions = form.category ? BENEFICIARY_ASSISTANCE_OPTIONS[form.category] : [];
@@ -237,28 +245,33 @@ function RequestForm({ onClose }: { onClose: () => void }) {
     if (step < 3) setStep((current) => current + 1);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (!confirmed) {
       setError("Confirm that the information is accurate before submitting.");
       return;
     }
-    const reference = submitRequest({
-      category: form.category as AidRequest["category"],
-      title: form.title,
-      description: form.description,
-      whyNeeded: form.whyNeeded,
-      assistanceType: form.assistanceType,
-      requestedQuantity: form.requestedQuantity,
-      amount: Number(form.amount) || 0,
-      documents: form.documents,
-    });
-    if (reference) {
-      setSubmittedReference(reference);
-      try {
-        window.localStorage.removeItem(draftKey);
-      } catch {
-        notify("error", "Draft cleanup failed", "Your request was submitted, but the saved draft could not be removed from this browser.");
+    setSubmitting(true);
+    try {
+      const reference = await submitRequest({
+        category: form.category as AidRequest["category"],
+        title: form.title,
+        description: form.description,
+        whyNeeded: form.whyNeeded,
+        assistanceType: form.assistanceType,
+        requestedQuantity: form.requestedQuantity,
+        amount: Number(form.amount) || 0,
+        documents: form.documents,
+      });
+      if (reference) {
+        setSubmittedReference(reference);
+        try {
+          window.localStorage.removeItem(draftKey);
+        } catch {
+          notify("error", "Draft cleanup failed", "Your request was submitted, but the saved draft could not be removed from this browser.");
+        }
       }
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -276,13 +289,13 @@ function RequestForm({ onClose }: { onClose: () => void }) {
         <label className="beneficiary-field beneficiary-field-wide"><span>Describe your situation <b>Required</b></span><textarea className="ath-input" rows={4} maxLength={1500} value={form.description} onChange={(event) => setField("description", event.target.value)} placeholder="Explain what is happening and who in your household is affected." /></label>
         <label className="beneficiary-field beneficiary-field-wide"><span>Why is this assistance needed now? <b>Required</b></span><textarea className="ath-input" rows={3} maxLength={1000} value={form.whyNeeded} onChange={(event) => setField("whyNeeded", event.target.value)} placeholder="What would this support help you address?" /></label>
       </div></section>}
-      {step === 2 && <section className="beneficiary-form-section"><h3>Supporting documents</h3><p>Attach relevant evidence if available. Requirements vary by request and documents are reviewed privately by authorized staff.</p><div className="beneficiary-upload-box"><Upload size={19} /><strong>Add supporting files</strong><small>PDF or image · up to 1 MB each · 3 files maximum</small><label className="ath-btn ath-btn-quiet ath-btn-sm">{uploading ? "Reading file…" : "Choose files"}<input type="file" accept=".pdf,image/*" multiple disabled={uploading} onChange={addFiles} aria-label="Choose supporting documents" /></label></div>
+      {step === 2 && <section className="beneficiary-form-section"><h3>Supporting documents</h3><p>Attach relevant evidence if available. Requirements vary by request and documents are reviewed privately by authorized staff.</p><div className="beneficiary-upload-box"><Upload size={19} /><strong>Add supporting files</strong><small>PDF or image · up to 1 MB each · 3 files maximum</small><label className="ath-btn ath-btn-quiet ath-btn-sm" aria-busy={uploading}>{uploading ? <LoadingSpinner label="Reading supporting file" size="sm" /> : "Choose files"}<input type="file" accept=".pdf,image/*" multiple disabled={uploading} onChange={addFiles} aria-label="Choose supporting documents" /></label></div>
         {form.documents.length > 0 && <ul className="beneficiary-document-list beneficiary-upload-list">{form.documents.map((document, index) => <li key={document.id}>{document.format === "image" && document.previewUrl ? <img src={document.previewUrl} alt="" /> : <span className="beneficiary-document-icon"><FileText size={14} /></span>}<span className="beneficiary-document-copy"><strong>{document.name}</strong><small>{document.size} · Ready to attach</small></span><button type="button" className="beneficiary-document-action" onClick={() => setField("documents", form.documents.filter((_, fileIndex) => fileIndex !== index))} aria-label={`Remove ${document.name}`}><X size={14} /></button></li>)}</ul>}
       </section>}
       {step === 3 && <section className="beneficiary-form-section"><h3>Review before submitting</h3><p>Your request is private to your account. The team will review it and contact you if more information is required.</p><dl className="beneficiary-review-summary"><div><dt>Category</dt><dd>{form.category}</dd></div><div><dt>Title</dt><dd>{form.title}</dd></div><div><dt>Assistance</dt><dd>{form.assistanceType} · {form.requestedQuantity}</dd></div><div><dt>Estimated amount</dt><dd>{form.amount ? formatBeneficiaryMoney(Number(form.amount)) : "Not provided"}</dd></div><div><dt>Household size</dt><dd>{profile.householdSize} people</dd></div><div><dt>Documents</dt><dd>{form.documents.length ? form.documents.map((document) => document.name).join(", ") : "No files attached"}</dd></div></dl><label className="beneficiary-confirm-check"><input type="checkbox" checked={confirmed} onChange={(event) => { setConfirmed(event.target.checked); setError(""); }} /><span>I confirm that the information I provided is accurate to the best of my knowledge.</span></label></section>}
       {draftError && <p className="beneficiary-form-error" role="alert">{draftError}</p>}
       {error && <p className="beneficiary-form-error" role="alert">{error}</p>}
-      <div className="beneficiary-wizard-actions"><button type="button" className="ath-btn ath-btn-quiet" disabled={step === 0} onClick={() => setStep((current) => Math.max(0, current - 1))}><ArrowLeft size={14} /> Back</button><button type="button" className="ath-btn ath-btn-quiet beneficiary-save-draft" onClick={() => { try { window.localStorage.setItem(draftKey, JSON.stringify(form)); setDraftError(""); notify("success", "Draft saved", "You can continue this request later in this browser."); } catch { setDraftError("Browser storage is unavailable. Your draft was not saved."); notify("error", "Draft not saved", "Browser storage is unavailable."); } }}>Save Draft</button>{step < 3 ? <button type="button" className="ath-btn ath-btn-primary" disabled={uploading} onClick={continueStep}>Continue <ArrowRight size={14} /></button> : <button type="button" className="ath-btn ath-btn-primary" disabled={!confirmed} onClick={submit}>Submit Request <ArrowRight size={14} /></button>}</div>
+      <div className="beneficiary-wizard-actions"><button type="button" className="ath-btn ath-btn-quiet" disabled={step === 0 || submitting} onClick={() => setStep((current) => Math.max(0, current - 1))}><ArrowLeft size={14} /> Back</button><button type="button" className="ath-btn ath-btn-quiet beneficiary-save-draft" disabled={submitting} onClick={() => { try { window.localStorage.setItem(draftKey, JSON.stringify(form)); setDraftError(""); notify("success", "Draft saved", "You can continue this request later in this browser."); } catch { setDraftError("Browser storage is unavailable. Your draft was not saved."); notify("error", "Draft not saved", "Browser storage is unavailable."); } }}>Save Draft</button>{step < 3 ? <button type="button" className="ath-btn ath-btn-primary" disabled={uploading || submitting} onClick={continueStep}>Continue <ArrowRight size={14} /></button> : <button type="button" className="ath-btn ath-btn-primary" disabled={!confirmed || submitting} aria-label={submitting ? "Submitting aid request" : undefined} onClick={() => { void submit(); }}>{submitting ? <LoadingSpinner label="Submitting aid request" size="sm" /> : <>Submit Request <ArrowRight size={14} /></>}</button>}</div>
     </>}
   </Drawer>;
 }

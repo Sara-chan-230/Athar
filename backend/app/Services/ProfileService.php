@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\BeneficiaryProfile;
+use App\Models\City;
 use App\Models\DistributorProfile;
 use App\Models\HelperProfile;
 use App\Models\Language;
@@ -44,7 +45,7 @@ class ProfileService
                 'certificates',
                 'statusHistories' => fn ($query) => $query->latest(),
             ]),
-            'beneficiary_profile' => $user->beneficiaryProfile,
+            'beneficiary_profile' => $user->beneficiaryProfile?->load('city'),
             'distributor_profile' => $user->distributorProfile?->load('city'),
         ];
     }
@@ -97,7 +98,7 @@ class ProfileService
                 ['status' => 'not_started'],
             );
             $fields = [
-                'date_of_birth', 'gender', 'city_id', 'address', 'blood_type',
+                'date_of_birth', 'gender', 'address', 'blood_type',
                 'emergency_contact_name', 'emergency_contact_phone', 'emergency_contact_relationship',
                 'medical_conditions', 'allergies', 'accessibility_needs', 'has_experience',
                 'experience_description', 'availability', 'preferred_time_slots', 'preferred_locations',
@@ -109,6 +110,16 @@ class ProfileService
                 if (array_key_exists($field, $data)) {
                     $updates[$field] = $data[$field];
                 }
+            }
+            $cityName = trim((string) ($data['city'] ?? ''));
+            if ($cityName !== '') {
+                $city = City::query()
+                    ->whereRaw('LOWER(name) = ?', [mb_strtolower($cityName)])
+                    ->first();
+                $city ??= City::create(['name' => $cityName, 'region_id' => null]);
+                $updates['city_id'] = $city->id;
+            } elseif (! empty($data['city_id'])) {
+                $updates['city_id'] = $data['city_id'];
             }
             if (array_key_exists('preferred_categories', $data)) {
                 $updates['preferred_categories'] = array_values(array_filter(
@@ -166,18 +177,25 @@ class ProfileService
 
     public function updateBeneficiary(User $user, array $data): BeneficiaryProfile
     {
-        $profile = $user->beneficiaryProfile()->firstOrCreate(
-            ['user_id' => $user->id],
-            ['address' => '', 'household_size' => 1, 'situation' => '', 'verification_status' => 'pending'],
-        );
-        $profile->update([
-            'city_id' => $data['city_id'] ?? $profile->city_id,
-            'address' => $data['address'] ?? $profile->address,
-            'household_size' => $data['household_size'] ?? $profile->household_size,
-            'situation' => $data['situation'] ?? $profile->situation,
-        ]);
+        return DB::transaction(function () use ($user, $data): BeneficiaryProfile {
+            $user->update([
+                'name' => $data['name'] ?? $user->name,
+                'phone' => array_key_exists('phone', $data) ? $data['phone'] : $user->phone,
+                'city_id' => array_key_exists('city_id', $data) ? $data['city_id'] : $user->city_id,
+            ]);
+            $profile = $user->beneficiaryProfile()->firstOrCreate(
+                ['user_id' => $user->id],
+                ['address' => '', 'household_size' => 1, 'situation' => '', 'verification_status' => 'pending'],
+            );
+            $profile->update([
+                'city_id' => array_key_exists('city_id', $data) ? $data['city_id'] : $profile->city_id,
+                'address' => $data['address'] ?? $profile->address,
+                'household_size' => $data['household_size'] ?? $profile->household_size,
+                'situation' => $data['situation'] ?? $profile->situation,
+            ]);
 
-        return $profile->refresh();
+            return $profile->refresh()->load('city');
+        });
     }
 
     public function updateDistributor(User $user, array $data): DistributorProfile
@@ -210,6 +228,14 @@ class ProfileService
     }
 
     public function updateHelperPreferences(User $user, array $data): array
+    {
+        $preferences = array_merge($user->notification_preferences ?? [], $data);
+        $user->update(['notification_preferences' => $preferences]);
+
+        return $user->refresh()->notification_preferences;
+    }
+
+    public function updateBeneficiaryPreferences(User $user, array $data): array
     {
         $preferences = array_merge($user->notification_preferences ?? [], $data);
         $user->update(['notification_preferences' => $preferences]);

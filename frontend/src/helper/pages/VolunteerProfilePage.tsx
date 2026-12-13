@@ -6,6 +6,7 @@ import {
   LockKeyhole, Trash2, Upload, UserRound,
 } from "lucide-react";
 import { ProgressBar, StatusPill } from "../../admin/components/ui/primitives";
+import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import { useHelper } from "../HelperStore";
 import { HelperPageHeader } from "../components/HelperPageParts";
 import {
@@ -238,8 +239,9 @@ export default function VolunteerProfilePage() {
     <div className="helper-form-grid">
       <Field label="Full name"><input className="ath-input" value={profile.fullName} readOnly aria-readonly="true" /></Field>
       <Field label="Date of birth" required help={age === null ? "You must be at least 18 to submit a volunteer profile." : `Age ${age} · Only used to confirm eligibility.`}><input className="ath-input" type="date" max={maxDateForAdult()} value={values.dateOfBirth} onChange={(event) => update("dateOfBirth", event.target.value)} /></Field>
-      <Field label="Gender" help="Optional. Used only if a specific activity has a relevant requirement."><select className="ath-input" value={values.gender} onChange={(event) => update("gender", event.target.value)}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option><option>Non-binary</option></select></Field>
-      <Field label="City" required><select className="ath-input" autoComplete="address-level2" value={values.city} onChange={(event) => update("city", event.target.value)}><option value="">Select a city</option>{cities.map((city) => <option key={city.id} value={city.name}>{city.name}</option>)}</select></Field>
+      <Field label="Gender" help="Optional. Used only if a specific activity has a relevant requirement."><select className="ath-input" value={values.gender} onChange={(event) => update("gender", event.target.value)}><option value="">Prefer not to say</option><option>Woman</option><option>Man</option></select></Field>
+      <Field label="City in Morocco" required help="Enter any Moroccan city. Suggestions include cities already in Athar."><input className="ath-input" list="helper-moroccan-cities" autoComplete="address-level2" value={values.city} onChange={(event) => update("city", event.target.value)} placeholder="Start typing a city" /></Field>
+      <datalist id="helper-moroccan-cities">{cities.map((city) => <option key={city.id} value={city.name} />)}</datalist>
       <Field label="Full address" help="Optional. Your address is visible only to authorized staff."><input className="ath-input" autoComplete="street-address" value={values.address} onChange={(event) => update("address", event.target.value)} placeholder="Street, district, city" /></Field>
       <div className="helper-form-field"><span>Profile photo <small>Optional · Image up to 512 KB</small></span><div className="helper-volunteer-photo-picker">{values.profilePhoto ? <img src={values.profilePhoto} alt="Volunteer profile preview" /> : <span><UserRound size={20} /></span>}<label className="ath-btn ath-btn-quiet ath-btn-sm"><Upload size={13} /> Choose photo<input type="file" accept="image/*" onChange={choosePhoto} aria-label="Upload volunteer profile photo" /></label></div></div>
     </div>
@@ -299,7 +301,7 @@ export default function VolunteerProfilePage() {
     {progress.missingFields.length > 0 && <div className="helper-missing-fields" role="status"><strong>Required information still missing</strong><ul>{progress.missingFields.map((field) => <li key={field}>{field}</li>)}</ul></div>}
     <label className="helper-confirmation-check"><input type="checkbox" checked={confirmed} onChange={(event) => { setConfirmed(event.target.checked); setFormError(""); }} /><span>I confirm that the information provided is accurate and complete.</span></label>
     {formError && <p className="helper-form-error" role="alert">{formError}</p>}
-    <div className="helper-profile-submit-row"><p>Submitting sends your volunteer profile for admin review. It does not approve any individual session request.</p><button type="button" className="ath-btn ath-btn-primary" disabled={!progress.isComplete || !confirmed || saving} onClick={submit}>Submit Volunteer Profile for Review <ArrowRight size={14} /></button></div>
+    <div className="helper-profile-submit-row"><p>Submitting sends your volunteer profile for admin review. It does not approve any individual session request.</p><button type="button" className="ath-btn ath-btn-primary" disabled={!progress.isComplete || !confirmed || saving} aria-label={saving ? "Submitting volunteer profile for review" : undefined} onClick={submit}>{saving ? <LoadingSpinner label="Submitting volunteer profile for review" size="sm" /> : <>Submit Volunteer Profile for Review <ArrowRight size={14} /></>}</button></div>
   </section>;
 
   const stepContent = [
@@ -311,11 +313,11 @@ export default function VolunteerProfilePage() {
   ][step]();
 
   return <div className="helper-page helper-volunteer-profile-page">
-    <HelperPageHeader eyebrow="MY CONTRIBUTIONS" title="Volunteer Profile" description="Complete your profile so Athar can review your eligibility and match you with volunteering opportunities." actions={<button type="button" className="ath-btn ath-btn-quiet ath-btn-sm" onClick={() => { void saveProgress(); }} disabled={saving}>Save progress</button>} />
+    <HelperPageHeader eyebrow="MY CONTRIBUTIONS" title="Volunteer Profile" description="Complete your profile so Athar can review your eligibility and match you with volunteering opportunities." actions={<button type="button" className="ath-btn ath-btn-quiet ath-btn-sm" onClick={() => { void saveProgress(); }} disabled={saving} aria-label={saving ? "Saving volunteer profile progress" : undefined}>{saving ? <LoadingSpinner label="Saving volunteer profile progress" size="sm" /> : "Save progress"}</button>} />
     <section className="ath-card ath-card-pad helper-profile-progress-card">
       <div className="helper-profile-progress-heading"><div><p className="ath-eyebrow">PROFILE COMPLETION</p><h2>{status.label}</h2><p>{volunteerProgress.completedSections} of {volunteerProgress.totalSections} required sections complete</p></div><StatusPill status={status.tone} label={status.label} /></div>
       <ProgressBar value={volunteerProgress.percentage} height={8} />
-      <div className="helper-profile-progress-foot"><span>{volunteerProgress.completedFields} / {volunteerProgress.totalFields} required fields</span><span>{savedLabel || (dirty || saving ? "Saving to Athar…" : "Progress syncs automatically")}</span></div>
+      <div className="helper-profile-progress-foot"><span>{volunteerProgress.completedFields} / {volunteerProgress.totalFields} required fields</span><span aria-live="polite">{dirty || saving ? <LoadingSpinner label="Saving volunteer profile progress" size="sm" /> : savedLabel || "Progress syncs automatically"}</span></div>
     </section>
     {profile.volunteerReviewNote && <div className="helper-profile-feedback" role="note"><strong>Administrator feedback</strong><p>{profile.volunteerReviewNote}</p></div>}
     <nav className="helper-profile-stepper" aria-label="Volunteer profile sections">

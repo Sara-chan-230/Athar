@@ -115,7 +115,6 @@ export default function MyDistributionsPage() {
       </div>
 
       <div className="distributor-list">
-        {loading && <div className="ath-card ath-card-flat" style={{ padding: 20 }}>Loading assigned distributions…</div>}
         {filtered.map((item) => (
           <article key={item.id} className="distributor-list-row" data-enter>
             <div className="distributor-list-main">

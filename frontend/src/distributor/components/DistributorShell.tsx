@@ -17,6 +17,7 @@ import {
   X,
 } from "lucide-react";
 import AtharLogo from "../../components/ui/AtharLogo";
+import { PageLoader } from "../../components/ui/LoadingSpinner";
 import { useDistributor } from "../DistributorStore";
 import { clearAuthUser } from "../../services/authService";
 
@@ -53,7 +54,7 @@ const TITLES: Record<string, { title: string; breadcrumb: string }> = {
 export default function DistributorShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile, distributions, notifications } = useDistributor();
+  const { loading, profile, distributions, notifications } = useDistributor();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -245,7 +246,7 @@ export default function DistributorShell({ children }: { children: ReactNode }) 
             </NavLink>
           ))}
         </nav>
-        <main className="ath-content">{children}</main>
+        <main className="ath-content">{loading ? <PageLoader label="Loading distributor workspace" /> : children}</main>
       </div>
     </div>
   );

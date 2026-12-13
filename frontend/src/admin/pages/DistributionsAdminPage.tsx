@@ -10,6 +10,7 @@ import {
   Truck,
   UserCheck,
 } from "lucide-react";
+import { LoadingSpinner } from "../../components/ui/LoadingSpinner";
 import { useAdmin } from "../state/AdminStore";
 import type { Distribution, DistributionStatus } from "../types";
 import {
@@ -415,10 +416,10 @@ export default function DistributionsAdminPage() {
                   type="button"
                   className="ath-btn ath-btn-primary ath-btn-sm"
                   disabled={loadingProof}
+                  aria-label={loadingProof ? "Loading proof of delivery" : undefined}
                   onClick={() => void openProof()}
                 >
-                  <Download size={14} />
-                  {loadingProof ? "Loading proof…" : selected.proofName ?? "View delivery proof"}
+                  {loadingProof ? <LoadingSpinner label="Loading proof of delivery" size="sm" /> : <><Download size={14} />{selected.proofName ?? "View delivery proof"}</>}
                 </button>
                 {selected.proofUploadedAt && (
                   <div style={{ marginTop: 6, color: "var(--ath-mute)", fontSize: 12 }}>

@@ -3,10 +3,11 @@ import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import {
   Bell, BookOpen, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, CircleDollarSign,
-  Compass, Gauge, HeartHandshake, History, LogOut, Menu, Search, Settings,
+  Check, Compass, Gauge, HeartHandshake, History, LogOut, Menu, Search, Settings,
   UserRound, UserRoundCheck, X,
 } from "lucide-react";
 import AtharLogo from "../components/ui/AtharLogo";
+import { PageLoader } from "../components/ui/LoadingSpinner";
 import { usePageEnter } from "../admin/hooks/motion";
 import { useHelper } from "./HelperStore";
 
@@ -93,7 +94,10 @@ function NavGroup({ group, activePath, collapsed, onNavigate }: {
 export default function HelperShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
-  const { profile, donations, campaigns, participations, isLoading, loadError, notify } = useHelper();
+  const {
+    profile, donations, campaigns, participations, notifications, isLoading, loadError,
+    markNotificationRead, markAllNotificationsRead, notify,
+  } = useHelper();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -108,6 +112,7 @@ export default function HelperShell({ children }: { children: ReactNode }) {
   const page = ROUTES[location.pathname] ?? ROUTES["/helper"];
   const pendingCount = Number(profile.volunteerProfileStatus !== "approved") +
     participations.filter((item) => item.status === "Pending").length;
+  const unreadNotificationCount = notifications.filter((item) => !item.isRead).length;
   const searchResults = useMemo(() => {
     const query = search.trim().toLowerCase();
     if (!query) return [];
@@ -180,6 +185,12 @@ export default function HelperShell({ children }: { children: ReactNode }) {
     }
   };
 
+  const openNotification = (id: string, route: string, isRead: boolean) => {
+    if (!isRead) void markNotificationRead(id);
+    setNotificationsOpen(false);
+    navigate(route);
+  };
+
   return <div className={`ath-shell${collapsed ? " is-collapsed" : ""}`}>
     {mobileOpen && <div className="ath-drawer-backdrop" style={{ zIndex: 90 }} onClick={() => setMobileOpen(false)} aria-hidden="true" />}
     <aside className={`ath-sidebar${mobileOpen ? " is-mobile-open" : ""}`}>
@@ -213,8 +224,17 @@ export default function HelperShell({ children }: { children: ReactNode }) {
           </div>}
         </div>
         <div ref={notificationRef} className="helper-popover-anchor">
-          <button type="button" className="ath-btn ath-btn-ghost ath-btn-icon" aria-label="Attention items" aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((value) => !value); setProfileOpen(false); }}><Bell size={16} />{pendingCount > 0 && <span className="helper-notification-count">{pendingCount}</span>}</button>
+          <button type="button" className="ath-btn ath-btn-ghost ath-btn-icon" aria-label="Notifications and attention" aria-expanded={notificationsOpen} onClick={() => { setNotificationsOpen((value) => !value); setProfileOpen(false); }}><Bell size={16} />{unreadNotificationCount + pendingCount > 0 && <span className="helper-notification-count">{unreadNotificationCount + pendingCount}</span>}</button>
           {notificationsOpen && <div className="ath-popover helper-notification-popover">
+            <div className="helper-popover-heading"><strong>Notifications</strong><button type="button" disabled={unreadNotificationCount === 0} onClick={() => { void markAllNotificationsRead(); }}>Mark all read</button></div>
+            {notifications.slice(0, 6).map((item) => <div className={`helper-notification-record${item.isRead ? "" : " is-unread"}`} key={item.id}>
+              <button type="button" className="helper-notification-open" onClick={() => openNotification(item.id, item.route, item.isRead)}>
+                <Bell size={14} aria-hidden="true" />
+                <span><strong>{item.title}</strong><small>{item.message || new Date(item.createdAt).toLocaleDateString()}</small></span>
+              </button>
+              {!item.isRead && <button type="button" className="helper-notification-read" aria-label={`Mark ${item.title} as read`} onClick={() => { void markNotificationRead(item.id); }}><Check size={15} aria-hidden="true" /></button>}
+            </div>)}
+            {notifications.length === 0 && <p className="helper-popover-empty">No notifications yet.</p>}
             <div className="helper-popover-heading"><strong>Needs your attention</strong><span>{pendingCount}</span></div>
             {profile.volunteerProfileStatus === "pending_review" && <button type="button" onClick={() => { setNotificationsOpen(false); navigate("/helper/volunteer-profile"); }}><HeartHandshake size={15} /><span><strong>Volunteer profile under review</strong><small>Approval is separate from session registration.</small></span></button>}
             {(profile.volunteerProfileStatus === "not_started" || profile.volunteerProfileStatus === "in_progress" || profile.volunteerProfileStatus === "changes_requested") && <button type="button" onClick={() => { setNotificationsOpen(false); navigate("/helper/volunteer-profile"); }}><HeartHandshake size={15} /><span><strong>{profile.volunteerProfileStatus === "changes_requested" ? "Volunteer profile needs updates" : "Complete your volunteer profile"}</strong><small>{profile.volunteerReviewNote || "Complete the required profile details to request sessions."}</small></span></button>}
@@ -237,7 +257,7 @@ export default function HelperShell({ children }: { children: ReactNode }) {
       </nav>
       <main className="ath-content" ref={contentRef}>
         {loadError && <div className="helper-profile-feedback" role="alert"><strong>Dashboard connection issue</strong><p>{loadError}</p></div>}
-        {isLoading ? <div className="helper-inline-empty" role="status">Loading your Athar account…</div> : children}
+        {isLoading ? <PageLoader label="Loading helper workspace" /> : children}
       </main>
     </div>
   </div>;

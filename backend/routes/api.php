@@ -50,6 +50,7 @@ Route::middleware(['auth', 'role:helper'])->group(function (): void {
 
 Route::middleware(['auth', 'role:beneficiary'])->group(function (): void {
     Route::put('/profile/beneficiary', [ProfileController::class, 'updateBeneficiary']);
+    Route::put('/profile/beneficiary/preferences', [ProfileController::class, 'updateBeneficiaryPreferences']);
 });
 
 Route::middleware(['auth', 'role:distributor'])->group(function (): void {
@@ -89,11 +90,30 @@ Route::middleware(['auth', 'role:beneficiary'])->prefix('/beneficiary')->group(f
     Route::get('/aid-requests', [AidRequestController::class, 'index']);
     Route::post('/aid-requests', [AidRequestController::class, 'store']);
     Route::post('/aid-requests/{aidRequest}/respond', [AidRequestController::class, 'respond']);
-    Route::get('/distributions', fn () => response()->json(
-        auth()->user()->beneficiaryProfile
-            ? Distribution::where('beneficiary_profile_id', auth()->user()->beneficiaryProfile->id)->with(['items', 'statusHistories', 'proofs', 'validation'])->latest()->get()
-            : [],
-    ));
+    Route::get('/distributions', function () {
+        $profile = auth()->user()->beneficiaryProfile;
+        if (! $profile) {
+            return response()->json([]);
+        }
+
+        return response()->json(Distribution::where(function ($query) use ($profile): void {
+            $query->where('beneficiary_profile_id', $profile->id)
+                ->orWhereHas('aidRequest', fn ($aidRequestQuery) => $aidRequestQuery
+                    ->where('beneficiary_profile_id', $profile->id));
+        })->with([
+                'items',
+                'statusHistories',
+                'proofs',
+                'validation',
+                'issues',
+                'city',
+                'region',
+                'campaign',
+                'aidRequest',
+                'beneficiaryProfile.user',
+                'aidRequest.beneficiaryProfile.user',
+            ])->latest()->get());
+    });
 });
 
 Route::middleware(['auth', 'role:distributor'])->prefix('/distributor')->group(function (): void {

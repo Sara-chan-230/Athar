@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { CheckCircle2, Eye, EyeOff } from "lucide-react";
+import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { loginUser, persistAuthUser, type AuthUser } from "../../services/authService";
 import { useToast } from "../../context/ToastContext";
 
@@ -205,10 +206,11 @@ export default function LoginForm({
           <button
             type="submit"
             disabled={loading || isTransitioning}
+            aria-label={loading ? "Signing in" : undefined}
             onMouseEnter={onFocusField}
             className="inline-flex w-full cursor-pointer items-center justify-center rounded-full bg-[#FF6B4A] px-6 py-3.5 text-sm font-semibold text-[#1a0a05] shadow-[0_12px_28px_-10px_rgba(255,107,74,0.6)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Signing in..." : "Sign in →"}
+            {loading ? <LoadingSpinner label="Signing in" size="sm" /> : "Sign in →"}
           </button>
         </div>
       </form>

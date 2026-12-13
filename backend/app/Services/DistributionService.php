@@ -14,6 +14,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class DistributionService
 {
+    public function __construct(private readonly BeneficiaryNotificationService $beneficiaryNotifications) {}
+
     public function forDistributor(User $user)
     {
         $profile = $user->distributorProfile;
@@ -88,6 +90,12 @@ class DistributionService
                 'new_status' => $data['status'],
                 'note' => $data['note'] ?? null,
             ]);
+            $this->beneficiaryNotifications->distributionUpdated(
+                $distribution,
+                $data['status'] === 'issue' ? 'Your delivery needs attention' : 'Your assistance was updated',
+                "{$distribution->reference} is now ".str_replace('_', ' ', $data['status']).'.',
+                $data['status'] === 'issue' ? 'error' : 'info',
+            );
 
             return $distribution->refresh();
         });
@@ -123,6 +131,12 @@ class DistributionService
                 'new_status' => 'awaiting_validation',
                 'note' => $data['note'] ?? null,
             ]);
+            $this->beneficiaryNotifications->distributionUpdated(
+                $distribution,
+                'Delivery proof submitted',
+                "The delivery proof for {$distribution->reference} is awaiting Athar review.",
+                'info',
+            );
 
             return $distribution->refresh()->load(['items', 'proofs', 'statusHistories', 'validation', 'issues']);
         });
@@ -183,12 +197,20 @@ class DistributionService
                 ]);
             }
 
-            return $distribution->issues()->create([
+            $issue = $distribution->issues()->create([
                 'reported_by' => $actor->id,
                 'title' => $data['title'],
                 'description' => $data['description'],
                 'status' => 'open',
             ]);
+            $this->beneficiaryNotifications->distributionUpdated(
+                $distribution,
+                'Your delivery needs attention',
+                $data['description'],
+                'error',
+            );
+
+            return $issue;
         });
     }
 
@@ -253,6 +275,12 @@ class DistributionService
                 'new_status' => $nextStatus,
                 'note' => $data['note'] ?? null,
             ]);
+            $this->beneficiaryNotifications->distributionUpdated(
+                $distribution,
+                $status === 'validated' ? 'Your assistance was confirmed' : 'Your assistance needs an update',
+                $data['note'] ?? ($status === 'validated' ? 'The delivery has been confirmed.' : 'The Athar team is coordinating an update.'),
+                $status === 'validated' ? 'success' : 'info',
+            );
             $this->notifyDistributor(
                 $distribution,
                 'validationUpdates',

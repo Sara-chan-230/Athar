@@ -1,3 +1,5 @@
+import { LoadingSpinner } from "../ui/LoadingSpinner";
+
 interface LoadMoreButtonProps {
   loading: boolean;
   onClick: () => void;
@@ -15,9 +17,10 @@ export default function LoadMoreButton({ loading, onClick, shown, total }: LoadM
         type="button"
         onClick={onClick}
         disabled={loading}
+        aria-label={loading ? "Loading community updates" : undefined}
         className="cursor-pointer rounded-full border border-[#12102B]/15 bg-white px-6 py-3 text-sm font-semibold text-[#12102B] transition hover:border-[#5B4BDB] hover:text-[#5B4BDB] disabled:cursor-wait disabled:opacity-60"
       >
-        {loading ? "Loading updates…" : "Load more"}
+        {loading ? <LoadingSpinner label="Loading community updates" size="sm" /> : "Load more"}
       </button>
     </div>
   );

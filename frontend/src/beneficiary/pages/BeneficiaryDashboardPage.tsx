@@ -6,7 +6,7 @@ import {
 } from "lucide-react";
 import { Counter, EmptyState, ProgressBar, SectionHeader, StatusPill } from "../../admin/components/ui/primitives";
 import { useBeneficiary } from "../BeneficiaryStore";
-import { BeneficiaryNotice, formatBeneficiaryDate, formatBeneficiaryMoney, RequestStatus } from "../components/BeneficiaryPageParts";
+import { formatBeneficiaryDate, formatBeneficiaryMoney, RequestStatus } from "../components/BeneficiaryPageParts";
 
 const STATUS_ORDER = [
   { key: "pending", label: "Submitted" },
@@ -18,7 +18,7 @@ const STATUS_ORDER = [
 ] as const;
 
 export default function BeneficiaryDashboardPage() {
-  const { profile, requests, distributions, notifications, storageWarning } = useBeneficiary();
+  const { profile, requests, distributions, notifications } = useBeneficiary();
   const pendingCount = requests.filter((request) => ["pending", "in_review", "need_info"].includes(request.status)).length;
   const approvedCount = requests.filter((request) => request.status === "approved").length;
   const completedCount = requests.filter((request) => request.status === "fulfilled").length;
@@ -30,6 +30,7 @@ export default function BeneficiaryDashboardPage() {
   const recentRequests = [...requests].sort((a, b) => new Date(b.submittedAt).getTime() - new Date(a.submittedAt).getTime()).slice(0, 4);
   const activeDistributions = distributions.filter((item) => !["verified", "cancelled"].includes(item.status)).slice(0, 2);
   const recentUpdates = [...notifications].sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()).slice(0, 4);
+  const requestNeedingInfo = requests.find((request) => request.status === "need_info");
 
   return <div className="beneficiary-page">
     <section data-enter className="beneficiary-welcome">
@@ -44,7 +45,6 @@ export default function BeneficiaryDashboardPage() {
         : <Link to="/beneficiary/profile" className="ath-btn ath-btn-quiet"><ShieldCheck size={15} /> View verification status <ArrowRight size={14} /></Link>}
     </section>
 
-    {storageWarning && <BeneficiaryNotice>{storageWarning}</BeneficiaryNotice>}
     {profile.verificationStatus !== "approved" && <div className="beneficiary-verification-banner">
       <ShieldCheck size={17} />
       <div><strong>{profile.verificationStatus === "changes_requested" ? "More information is needed to verify your account" : "Your account is awaiting verification"}</strong><p>{profile.verificationStatus === "changes_requested" ? "Review your profile and contact Athar if you need help. Request submission will be available once verification is approved." : "You can follow existing requests, but submitting a new aid request is available after your account is approved."}</p></div>
@@ -67,7 +67,7 @@ export default function BeneficiaryDashboardPage() {
     <div className="beneficiary-dashboard-grid">
       <section data-enter className="ath-card ath-card-flat beneficiary-panel">
         <div className="beneficiary-panel-heading"><div><p className="ath-eyebrow">RECENT REQUESTS</p><h2>My aid requests</h2></div><Link to="/beneficiary/requests" className="beneficiary-inline-link">All requests <ArrowRight size={13} /></Link></div>
-        {recentRequests.length ? <div className="ath-table-wrap"><table className="ath-table beneficiary-request-table"><thead><tr><th>Request</th><th>Submitted</th><th>Assistance</th><th>Status</th><th /></tr></thead><tbody>{recentRequests.map((request) => <tr key={request.id}><td><strong className="beneficiary-table-primary">{request.reference}</strong><small className="beneficiary-table-secondary">{request.title}</small></td><td>{formatBeneficiaryDate(request.submittedAt)}</td><td>{request.assistanceType}<small className="beneficiary-table-secondary">{formatBeneficiaryMoney(request.amount)}</small></td><td><RequestStatus status={request.status} /></td><td><Link className="beneficiary-icon-action" to={`/beneficiary/requests?request=${encodeURIComponent(request.id)}`} aria-label={`View ${request.reference}`}><ArrowRight size={14} /></Link></td></tr>)}</tbody></table></div> : <EmptyState icon={<ClipboardList size={21} />} title="No aid requests yet" description="When you submit a request, its status and updates will appear here." action={profile.verificationStatus === "approved" ? <Link to="/beneficiary/requests?new=1" className="ath-btn ath-btn-primary ath-btn-sm">Submit an Aid Request</Link> : undefined} />}
+        {recentRequests.length ? <div className="ath-table-wrap beneficiary-dashboard-request-table"><table className="ath-table beneficiary-request-table"><thead><tr><th>Request</th><th>Submitted</th><th>Assistance</th><th>Status</th><th /></tr></thead><tbody>{recentRequests.map((request) => <tr key={request.id}><td><strong className="beneficiary-table-primary">{request.reference}</strong><small className="beneficiary-table-secondary">{request.title}</small></td><td>{formatBeneficiaryDate(request.submittedAt)}</td><td>{request.assistanceType}<small className="beneficiary-table-secondary">{formatBeneficiaryMoney(request.amount)}</small></td><td><RequestStatus status={request.status} /></td><td><Link className="beneficiary-icon-action" to={`/beneficiary/requests?request=${encodeURIComponent(request.id)}`} aria-label={`View ${request.reference}`}><ArrowRight size={14} /></Link></td></tr>)}</tbody></table></div> : <EmptyState icon={<ClipboardList size={21} />} title="No aid requests yet" description="When you submit a request, its status and updates will appear here." action={profile.verificationStatus === "approved" ? <Link to="/beneficiary/requests?new=1" className="ath-btn ath-btn-primary ath-btn-sm">Submit an Aid Request</Link> : undefined} />}
       </section>
 
       <section data-enter className="ath-card ath-card-pad beneficiary-active-assistance">
@@ -83,8 +83,8 @@ export default function BeneficiaryDashboardPage() {
       </section>
       <section data-enter className="ath-card ath-card-pad beneficiary-next-step">
         <div className="beneficiary-panel-heading"><div><p className="ath-eyebrow">NEXT STEP</p><h2>Need to update something?</h2></div><span className="beneficiary-next-icon"><UsersRound size={17} /></span></div>
-        {requests.some((request) => request.status === "need_info")
-          ? <><p>A request needs more information. Upload the requested details so the review team can continue.</p><Link to="/beneficiary/requests?request=beneficiary-aid-1003" className="ath-btn ath-btn-primary ath-btn-sm">Review request <ArrowRight size={13} /></Link></>
+        {requestNeedingInfo
+          ? <><p>A request needs more information. Upload the requested details so the review team can continue.</p><Link to={`/beneficiary/requests?request=${encodeURIComponent(requestNeedingInfo.id)}`} className="ath-btn ath-btn-primary ath-btn-sm">Review request <ArrowRight size={13} /></Link></>
           : <><p>Keep your contact and household information current so Athar can reach you about assistance.</p><Link to="/beneficiary/profile" className="ath-btn ath-btn-quiet ath-btn-sm">Review my profile <ArrowRight size={13} /></Link></>}
         <small>{requests.length ? `${requests.length} request${requests.length === 1 ? "" : "s"} on your account · ${requests.filter((request) => request.status === "need_info").length} requiring information` : "Your aid request history is currently empty."}</small>
       </section>

@@ -50,6 +50,15 @@ export interface HelperActivity {
   at: string;
 }
 
+export interface HelperNotification {
+  id: string;
+  title: string;
+  message: string;
+  route: string;
+  createdAt: string;
+  isRead: boolean;
+}
+
 interface HelperToast {
   id: number;
   tone: "success" | "error" | "info";
@@ -69,6 +78,7 @@ interface HelperContextValue {
   participations: HelperParticipation[];
   campaigns: AtlasCampaign[];
   activities: HelperActivity[];
+  notifications: HelperNotification[];
   cities: HelperCity[];
   demoData: boolean;
   isLoading: boolean;
@@ -79,6 +89,8 @@ interface HelperContextValue {
   submitVolunteerProfile: (form: VolunteerProfileForm, confirmed: boolean) => Promise<boolean>;
   registerForSession: (campaign: AtlasCampaign, session: AtlasSession) => Promise<boolean>;
   cancelParticipation: (id: string) => Promise<boolean>;
+  markNotificationRead: (id: string) => Promise<boolean>;
+  markAllNotificationsRead: () => Promise<boolean>;
   notify: (tone: HelperToast["tone"], title: string, message?: string) => void;
 }
 
@@ -166,6 +178,17 @@ interface BackendParticipation {
   } | null;
 }
 
+interface BackendNotification {
+  id: string;
+  data?: {
+    title?: string;
+    message?: string;
+    route?: string;
+  };
+  read_at?: string | null;
+  created_at: string;
+}
+
 const EMPTY_FORM: VolunteerProfileForm = {
   dateOfBirth: "",
   gender: "",
@@ -230,7 +253,7 @@ function mapProfile(user: AuthUser, data: BackendProfile, cities: HelperCity[]):
   const form: VolunteerProfileForm = {
     ...EMPTY_FORM,
     dateOfBirth: volunteer?.date_of_birth?.slice(0, 10) ?? "",
-    gender: volunteer?.gender ?? "",
+    gender: volunteer?.gender && !/^non[\s-]?binary$/i.test(volunteer.gender) ? volunteer.gender : "",
     city,
     address: volunteer?.address ?? "",
     profilePhoto: storageUrl(volunteer?.photo_path) ?? "",
@@ -333,6 +356,17 @@ function mapParticipation(item: BackendParticipation): HelperParticipation {
   };
 }
 
+function mapNotification(item: BackendNotification): HelperNotification {
+  return {
+    id: item.id,
+    title: item.data?.title ?? "Athar update",
+    message: item.data?.message ?? "",
+    route: item.data?.route?.startsWith("/helper") ? item.data.route : "/helper",
+    createdAt: item.created_at,
+    isRead: Boolean(item.read_at),
+  };
+}
+
 function fileFromDataUrl(dataUrl: string, name: string): File {
   const [metadata, encoded] = dataUrl.split(",");
   const mimeType = /^data:([^;]+);base64$/.exec(metadata)?.[1];
@@ -352,6 +386,7 @@ function volunteerPayload(form: VolunteerProfileForm, cityId: number | null, sub
     submit,
     date_of_birth: form.dateOfBirth || null,
     gender: form.gender || null,
+    city: form.city.trim() || null,
     city_id: cityId,
     address: form.address || null,
     blood_type: form.bloodType || null,
@@ -395,6 +430,7 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
   const [donations, setDonations] = useState<DonationRecord[]>([]);
   const [participations, setParticipations] = useState<HelperParticipation[]>([]);
   const [campaigns, setCampaigns] = useState<AtlasCampaign[]>([]);
+  const [notifications, setNotifications] = useState<HelperNotification[]>([]);
   const [cities, setCities] = useState<HelperCity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
@@ -418,9 +454,10 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
       apiRequest<BackendParticipation[]>("/api/helper/participations"),
       fetchLiveAtlasCampaigns(false),
       fetchPlatformMeta(),
+      apiRequest<{ notifications: BackendNotification[] }>("/api/notifications"),
     ]);
     const errors: string[] = [];
-    const [profileResult, donationResult, participationResult, campaignResult, metaResult] = results;
+    const [profileResult, donationResult, participationResult, campaignResult, metaResult, notificationResult] = results;
     if (profileResult.status === "fulfilled") {
       if (metaResult.status === "fulfilled") {
         const nextCities = metaResult.value.cities.map(({ id, name }) => ({ id, name }));
@@ -451,6 +488,11 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
     else errors.push(campaignResult.reason instanceof Error ? campaignResult.reason.message : "Could not load campaigns.");
 
     if (metaResult.status === "rejected") errors.push(metaResult.reason instanceof Error ? metaResult.reason.message : "Could not load city options.");
+
+    if (notificationResult.status === "fulfilled") {
+      if (!Array.isArray(notificationResult.value.notifications)) errors.push("The notification service returned an invalid response.");
+      else setNotifications(notificationResult.value.notifications.map(mapNotification));
+    } else errors.push(notificationResult.reason instanceof Error ? notificationResult.reason.message : "Could not load your notifications.");
 
     const message = errors.join(" ");
     setLoadError(message);
@@ -530,9 +572,6 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
   ): Promise<boolean> => {
     try {
       const cityId = cityIdForName(form.city, cities);
-      if (form.city.trim() && cityId === null) {
-        throw new Error("Choose a city listed by Athar before saving your volunteer profile.");
-      }
       const previousCertificates = profile.volunteerForm.certifications as Array<VolunteerCertificateFile & { id?: number }>;
       const nextCertificates = form.certifications as Array<VolunteerCertificateFile & { id?: number }>;
       const keptIds = new Set(nextCertificates.flatMap((certificate) => certificate.id ? [certificate.id] : []));
@@ -636,6 +675,28 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
     }
   }, [loadParticipations, notify]);
 
+  const markNotificationRead = useCallback(async (id: string) => {
+    try {
+      await apiRequest(`/api/notifications/${encodeURIComponent(id)}/read`, { method: "POST" });
+      setNotifications((current) => current.map((item) => item.id === id ? { ...item, isRead: true } : item));
+      return true;
+    } catch (error) {
+      notify("error", "Could not mark notification as read", error instanceof Error ? error.message : "Please try again.");
+      return false;
+    }
+  }, [notify]);
+
+  const markAllNotificationsRead = useCallback(async () => {
+    try {
+      await apiRequest("/api/notifications/read-all", { method: "POST" });
+      setNotifications((current) => current.map((item) => ({ ...item, isRead: true })));
+      return true;
+    } catch (error) {
+      notify("error", "Could not mark notifications as read", error instanceof Error ? error.message : "Please try again.");
+      return false;
+    }
+  }, [notify]);
+
   const volunteerProgress = useMemo(
     () => getVolunteerProfileProgress(profile.volunteerForm),
     [profile.volunteerForm],
@@ -666,6 +727,7 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
     participations,
     campaigns,
     activities,
+    notifications,
     cities,
     demoData: donations.some((donation) => donation.status === "demo"),
     isLoading,
@@ -676,8 +738,10 @@ export function HelperProvider({ user, children }: { user: AuthUser; children: R
     submitVolunteerProfile,
     registerForSession,
     cancelParticipation,
+    markNotificationRead,
+    markAllNotificationsRead,
     notify,
-  }), [profile, volunteerProgress, donations, participations, campaigns, activities, cities, isLoading, loadError, toast, saveProfile, saveVolunteerDraft, submitVolunteerProfile, registerForSession, cancelParticipation, notify]);
+  }), [profile, volunteerProgress, donations, participations, campaigns, activities, notifications, cities, isLoading, loadError, toast, saveProfile, saveVolunteerDraft, submitVolunteerProfile, registerForSession, cancelParticipation, markNotificationRead, markAllNotificationsRead, notify]);
 
   return <HelperContext.Provider value={value}>{children}</HelperContext.Provider>;
 }

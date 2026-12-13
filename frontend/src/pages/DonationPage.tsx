@@ -13,6 +13,7 @@ import {
   UserRound,
 } from "lucide-react";
 import Header from "../components/ui/Header";
+import { LoadingSpinner } from "../components/ui/LoadingSpinner";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { fetchLiveAtlasCampaigns, getAtlasCampaigns, type AtlasCampaign } from "../services/atlasService";
 import { submitDonation } from "../services/campaignsService";
@@ -493,9 +494,9 @@ export default function DonationPage() {
                           <ArrowLeft size={15} /> Back
                         </button>
                       )}
-                      <button type="submit" className="donation-button donation-button-primary" disabled={submitting}>
+                      <button type="submit" className="donation-button donation-button-primary" disabled={submitting} aria-label={submitting ? "Recording donation" : undefined}>
                         {activeStep === 2
-                          ? submitting ? "Recording demo…" : "Confirm Donation"
+                          ? submitting ? <LoadingSpinner label="Recording donation" size="sm" /> : "Confirm Donation"
                           : <>Continue <ArrowRight size={15} /></>}
                       </button>
                     </div>

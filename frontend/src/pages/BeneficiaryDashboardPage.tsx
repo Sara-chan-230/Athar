@@ -11,6 +11,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import Header from "../components/ui/Header";
+import { LoadingSpinner, PageLoader } from "../components/ui/LoadingSpinner";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { clearAuthUser, persistAuthUser } from "../services/authService";
 import { API_BASE_URL, apiRequest, fetchPlatformMeta, type PlatformMeta } from "../services/apiClient";
@@ -369,9 +370,7 @@ export default function BeneficiaryDashboardPage({
         </div>
 
         {loading ? (
-          <div className="mt-8 rounded-[24px] border border-[#12102B]/10 bg-white p-12 text-center text-sm text-[#5d5780]">
-            Loading beneficiary records...
-          </div>
+          <PageLoader label="Loading beneficiary records" className="mt-8 min-h-48 rounded-[24px] border border-[#12102B]/10 bg-white p-12" />
         ) : (
           <div className="mt-6">
             {tab === "requests" && (
@@ -452,10 +451,10 @@ export default function BeneficiaryDashboardPage({
                                 <button
                                   type="submit"
                                   disabled={sendingResp}
+                                  aria-label={sendingResp ? "Sending request response" : undefined}
                                   className="inline-flex items-center gap-1.5 rounded-full bg-[#5B4BDB] px-4 py-2 text-xs font-semibold text-white"
                                 >
-                                  <Send size={12} />
-                                  {sendingResp ? "Sending..." : "Send Response"}
+                                  {sendingResp ? <LoadingSpinner label="Sending request response" size="sm" /> : <><Send size={12} /> Send Response</>}
                                 </button>
                                 <button
                                   type="button"
@@ -684,9 +683,10 @@ export default function BeneficiaryDashboardPage({
                 <button
                   type="submit"
                   disabled={!isVerified || submittingReq}
+                  aria-label={submittingReq ? "Submitting aid request" : undefined}
                   className="cursor-pointer rounded-full bg-[#FF6B4A] px-7 py-3.5 text-xs font-semibold text-[#1a0a05] disabled:opacity-50"
                 >
-                  {submittingReq ? "Submitting Request..." : "Submit Aid Request"}
+                  {submittingReq ? <LoadingSpinner label="Submitting aid request" size="sm" /> : "Submit Aid Request"}
                 </button>
               </form>
             )}
@@ -788,9 +788,10 @@ export default function BeneficiaryDashboardPage({
                 <button
                   type="submit"
                   disabled={savingProfile}
+                  aria-label={savingProfile ? "Saving household profile" : undefined}
                   className="cursor-pointer rounded-full bg-[#FF6B4A] px-7 py-3 text-xs font-semibold text-[#1a0a05]"
                 >
-                  {savingProfile ? "Saving..." : "Save Household Profile"}
+                  {savingProfile ? <LoadingSpinner label="Saving household profile" size="sm" /> : "Save Household Profile"}
                 </button>
               </form>
             )}

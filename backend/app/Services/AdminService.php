@@ -22,6 +22,7 @@ use App\Models\VolunteerProfile;
 use App\Models\VolunteerProfileStatusHistory;
 use App\Models\VolunteerSession;
 use App\Notifications\DistributionUpdateNotification;
+use App\Notifications\HelperUpdateNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -29,6 +30,8 @@ use Illuminate\Support\Str;
 
 class AdminService
 {
+    public function __construct(private readonly BeneficiaryNotificationService $beneficiaryNotifications) {}
+
     public function createPost(array $data, User $admin): CommunityPost
     {
         $city = ! empty($data['city'])
@@ -102,6 +105,12 @@ class AdminService
                 'deliveryAssignments',
                 'New distribution assignment',
                 "{$distribution->reference} {$distribution->title} was assigned to you.",
+                'info',
+            );
+            $this->beneficiaryNotifications->distributionUpdated(
+                $distribution,
+                'Assistance has been scheduled',
+                "{$distribution->title} is scheduled for ".($distribution->scheduled_at?->format('j M Y') ?? 'an upcoming date').'.',
                 'info',
             );
 
@@ -326,6 +335,9 @@ class AdminService
             'new_status' => $data['status'],
             'note' => $data['note'] ?? null,
         ]);
+        if ($previous !== $data['status']) {
+            $this->beneficiaryNotifications->verificationUpdated($profile, $data['status'], $data['note'] ?? null);
+        }
 
         return $profile->refresh();
     }
@@ -341,6 +353,19 @@ class AdminService
             'new_status' => $data['status'],
             'note' => $data['note'] ?? null,
         ]);
+        if ($previous !== $data['status']) {
+            $user = $profile->loadMissing('user')->user;
+            $user?->notify(new HelperUpdateNotification(
+                'Your volunteer profile was updated',
+                'Your volunteer profile is now '.str_replace('_', ' ', $data['status']).'.'.(! empty($data['note']) ? ' '.$data['note'] : ''),
+                match ($data['status']) {
+                    'approved' => 'success',
+                    'rejected' => 'error',
+                    default => 'info',
+                },
+                '/helper/volunteer-profile',
+            ));
+        }
 
         return $profile->refresh();
     }
@@ -364,6 +389,23 @@ class AdminService
                     'new_status' => $data['status'],
                     'note' => $data['rejection_reason'] ?? null,
                 ]);
+                $user = $application->loadMissing('profile.user')->profile?->user;
+                $message = match ($data['status']) {
+                    'approved' => 'Your request to join this volunteering session was approved.',
+                    'rejected' => 'Your request to join this volunteering session was declined.'.(! empty($data['rejection_reason']) ? ' '.$data['rejection_reason'] : ''),
+                    default => 'Your session request status is now '.str_replace('_', ' ', $data['status']).'.',
+                };
+                $tone = match ($data['status']) {
+                    'approved' => 'success',
+                    'rejected' => 'error',
+                    default => 'info',
+                };
+                $user?->notify(new HelperUpdateNotification(
+                    'Your session request was updated',
+                    $message,
+                    $tone,
+                    '/helper/volunteering',
+                ));
             }
         });
 
@@ -454,6 +496,12 @@ class AdminService
                     'new_status' => $distribution->status,
                     'note' => $data['note'] ?? null,
                 ]);
+                $this->beneficiaryNotifications->distributionUpdated(
+                    $distribution,
+                    'Your assistance was updated',
+                    "{$distribution->reference} is now ".str_replace('_', ' ', $distribution->status).'.',
+                    $distribution->status === 'verified' ? 'success' : 'info',
+                );
             }
             if (($data['status'] ?? null) === 'issue' && ! empty($data['note'])) {
                 $distribution->issues()->create([

@@ -1,14 +1,20 @@
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AidRequest, AidDocument, Distribution } from "../admin/types";
 import type { AuthUser } from "../services/authService";
 import {
-  getBeneficiaryPreviewDistributions,
-  getBeneficiaryPreviewNotifications,
-  getBeneficiaryPreviewProfile,
-  getBeneficiaryPreviewRequests,
-  type BeneficiaryNotification,
-  type BeneficiaryProfile,
-} from "./data/beneficiaryMockData";
+  createAidRequest,
+  emptyBeneficiaryProfile,
+  fetchBeneficiaryWorkspace,
+  markAllBeneficiaryNotificationsRead,
+  markBeneficiaryNotificationRead,
+  resolveCityId,
+  respondToAidRequest,
+  saveBeneficiaryPreferences,
+  saveBeneficiaryProfile,
+  type BeneficiaryPreferences,
+} from "./services/beneficiaryApi";
+import type { BeneficiaryNotification, BeneficiaryProfile } from "./data/beneficiaryMockData";
+import type { PlatformMeta } from "../services/apiClient";
 
 interface BeneficiaryToast {
   id: number;
@@ -17,59 +23,57 @@ interface BeneficiaryToast {
   message?: string;
 }
 
-interface BeneficiaryData {
+interface BeneficiaryContextValue {
   profile: BeneficiaryProfile;
   requests: AidRequest[];
   distributions: Distribution[];
   notifications: BeneficiaryNotification[];
-}
-
-interface BeneficiaryContextValue extends BeneficiaryData {
-  storageWarning: string;
+  preferences: BeneficiaryPreferences;
+  cities: PlatformMeta["cities"];
+  isLoading: boolean;
+  loadError: string;
   toast: BeneficiaryToast | null;
-  updateProfile: (patch: Partial<Pick<BeneficiaryProfile, "fullName" | "phone" | "city" | "address" | "householdSize" | "situation">>) => boolean;
-  submitRequest: (input: { category: AidRequest["category"]; title: string; description: string; whyNeeded: string; assistanceType: string; requestedQuantity: string; amount: number; documents: AidDocument[] }) => string | null;
-  respondToRequest: (requestId: string, response: string, documents: AidDocument[]) => boolean;
-  markNotificationRead: (id: string) => void;
-  markAllNotificationsRead: () => void;
+  reload: (silent?: boolean) => Promise<boolean>;
+  updateProfile: (patch: Partial<Pick<BeneficiaryProfile, "fullName" | "phone" | "city" | "address" | "householdSize" | "situation">>) => Promise<boolean>;
+  updatePreferences: (preferences: BeneficiaryPreferences) => Promise<boolean>;
+  submitRequest: (input: {
+    category: AidRequest["category"];
+    title: string;
+    description: string;
+    whyNeeded: string;
+    assistanceType: string;
+    requestedQuantity: string;
+    amount: number;
+    documents: AidDocument[];
+  }) => Promise<string | null>;
+  respondToRequest: (requestId: string, response: string, documents: AidDocument[]) => Promise<boolean>;
+  markNotificationRead: (id: string) => Promise<void>;
+  markAllNotificationsRead: () => Promise<void>;
   notify: (tone: BeneficiaryToast["tone"], title: string, message?: string) => void;
   dismissToast: (id: number) => void;
 }
 
 const BeneficiaryContext = createContext<BeneficiaryContextValue | null>(null);
-const STORAGE_PREFIX = "athar.beneficiary.dashboard.";
+const EMPTY_PREFERENCES: BeneficiaryPreferences = {
+  requestUpdates: true,
+  distributionUpdates: true,
+  communityUpdates: false,
+};
 
-function getInitialData(user: AuthUser): { data: BeneficiaryData; warning: string } {
-  const defaults: BeneficiaryData = {
-    profile: getBeneficiaryPreviewProfile(user),
-    requests: getBeneficiaryPreviewRequests(user.email),
-    distributions: getBeneficiaryPreviewDistributions(user.email),
-    notifications: getBeneficiaryPreviewNotifications(user.email),
-  };
-  try {
-    const raw = window.localStorage.getItem(`${STORAGE_PREFIX}${user.email.toLowerCase()}`);
-    if (!raw) return { data: defaults, warning: "" };
-    const parsed: Partial<BeneficiaryData> = JSON.parse(raw);
-    return {
-      data: {
-        profile: { ...defaults.profile, ...parsed.profile, verificationStatus: defaults.profile.verificationStatus },
-        requests: Array.isArray(parsed.requests) ? parsed.requests : defaults.requests,
-        distributions: Array.isArray(parsed.distributions) ? parsed.distributions : defaults.distributions,
-        notifications: Array.isArray(parsed.notifications) ? parsed.notifications : defaults.notifications,
-      },
-      warning: "",
-    };
-  } catch {
-    return { data: defaults, warning: "Saved preview data could not be read. You are viewing the sample data for this session." };
-  }
+function errorMessage(reason: unknown): string {
+  return reason instanceof Error ? reason.message : "The request could not be completed.";
 }
 
 export function BeneficiaryProvider({ user, children }: { user: AuthUser; children: ReactNode }) {
-  const [initial] = useState(() => getInitialData(user));
-  const [profile, setProfile] = useState(initial.data.profile);
-  const [requests, setRequests] = useState(initial.data.requests);
-  const [distributions, setDistributions] = useState(initial.data.distributions);
-  const [notifications, setNotifications] = useState(initial.data.notifications);
+  const [profile, setProfile] = useState(() => emptyBeneficiaryProfile(user));
+  const [requests, setRequests] = useState<AidRequest[]>([]);
+  const [distributions, setDistributions] = useState<Distribution[]>([]);
+  const [notifications, setNotifications] = useState<BeneficiaryNotification[]>([]);
+  const [preferences, setPreferences] = useState<BeneficiaryPreferences>(EMPTY_PREFERENCES);
+  const [cities, setCities] = useState<PlatformMeta["cities"]>([]);
+  const [meta, setMeta] = useState<PlatformMeta | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
   const [toast, setToast] = useState<BeneficiaryToast | null>(null);
 
   const notify = useCallback((tone: BeneficiaryToast["tone"], title: string, message?: string) => {
@@ -78,27 +82,67 @@ export function BeneficiaryProvider({ user, children }: { user: AuthUser; childr
     window.setTimeout(() => setToast((current) => current?.id === id ? null : current), 4500);
   }, []);
 
-  const persist = useCallback((data: BeneficiaryData, successTitle: string, message: string) => {
+  const reload = useCallback(async (silent = false) => {
+    if (!silent) setIsLoading(true);
+    setLoadError("");
     try {
-      window.localStorage.setItem(`${STORAGE_PREFIX}${user.email.toLowerCase()}`, JSON.stringify(data));
-      setProfile(data.profile);
-      setRequests(data.requests);
-      setDistributions(data.distributions);
-      setNotifications(data.notifications);
-      notify("success", successTitle, message);
+      const workspace = await fetchBeneficiaryWorkspace(user);
+      setProfile(workspace.profile);
+      setRequests(workspace.requests);
+      setDistributions(workspace.distributions);
+      setNotifications(workspace.notifications);
+      setPreferences(workspace.preferences);
+      setCities(workspace.cities);
+      setMeta(workspace.meta);
       return true;
-    } catch {
-      notify("error", "Could not save your changes", "Browser storage is unavailable. Your changes were not saved.");
+    } catch (reason) {
+      const message = errorMessage(reason);
+      setLoadError(message);
+      notify("error", "Could not load beneficiary data", message);
+      return false;
+    } finally {
+      if (!silent) setIsLoading(false);
+    }
+  }, [notify, user]);
+
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  const updateProfile = useCallback(async (
+    patch: Partial<Pick<BeneficiaryProfile, "fullName" | "phone" | "city" | "address" | "householdSize" | "situation">>,
+  ) => {
+    const next = { ...profile, ...patch };
+    const cityId = resolveCityId(next.city, cities);
+    if (!cityId) {
+      notify("error", "Choose a listed city", "The city must match an available city in the Athar database.");
       return false;
     }
-  }, [notify, user.email]);
+    try {
+      await saveBeneficiaryProfile(next, cityId);
+      setProfile(next);
+      notify("success", "Profile updated", "Your changes have been saved to your Athar account.");
+      await reload(true);
+      return true;
+    } catch (reason) {
+      notify("error", "Could not update your profile", errorMessage(reason));
+      return false;
+    }
+  }, [cities, notify, profile, reload]);
 
-  const updateProfile = useCallback((patch: Partial<Pick<BeneficiaryProfile, "fullName" | "phone" | "city" | "address" | "householdSize" | "situation">>) => {
-    const next = { ...profile, ...patch, verificationStatus: initial.data.profile.verificationStatus };
-    return persist({ profile: next, requests, distributions, notifications }, "Profile updated", "Your changes are saved in this browser preview.");
-  }, [distributions, initial.data.profile.verificationStatus, notifications, persist, profile, requests]);
+  const updatePreferences = useCallback(async (next: BeneficiaryPreferences) => {
+    try {
+      await saveBeneficiaryPreferences(next);
+      setPreferences(next);
+      notify("success", "Preferences saved", "Your notification preferences have been saved to your account.");
+      return true;
+    } catch (reason) {
+      notify("error", "Could not save preferences", errorMessage(reason));
+      return false;
+    }
+  }, [notify]);
 
-  const submitRequest = useCallback((input: {
+  const submitRequest = useCallback(async (input: {
     category: AidRequest["category"];
     title: string;
     description: string;
@@ -112,57 +156,22 @@ export function BeneficiaryProvider({ user, children }: { user: AuthUser; childr
       notify("error", "Account verification required", "Your account must be approved before you can submit an aid request.");
       return null;
     }
-    const now = new Date().toISOString();
-    const suffix = Date.now().toString().slice(-5);
-    const request: AidRequest = {
-      id: `local-aid-${Date.now()}`,
-      reference: `REQ-${String(new Date().getFullYear()).slice(-2)}-${suffix}`,
-      title: input.title.trim(),
-      beneficiary: profile.fullName,
-      beneficiaryEmail: profile.email,
-      beneficiaryPhone: profile.phone,
-      household: profile.householdSize,
-      city: profile.city,
-      address: profile.address,
-      registeredAt: profile.joinedAt,
-      verificationStatus: "verified",
-      nationalIdMasked: "",
-      category: input.category,
-      assistanceType: input.assistanceType,
-      requestedQuantity: input.requestedQuantity,
-      affectedPeople: profile.householdSize,
-      amount: input.amount,
-      urgency: "standard",
-      status: "pending",
-      submittedAt: now,
-      summary: input.description.trim().slice(0, 180),
-      situation: input.description.trim(),
-      whyNeeded: input.whyNeeded.trim(),
-      documents: input.documents,
-      decisionHistory: [{
-        id: `local-history-${Date.now()}`,
-        previousStatus: "pending",
-        newStatus: "pending",
-        admin: "System",
-        at: now,
-        decision: "Submitted",
-        note: "Your request was received and added to the review queue.",
-      }],
-    };
-    const notification: BeneficiaryNotification = {
-      id: `local-notification-${Date.now()}`,
-      title: "Your request has been received",
-      message: `${request.reference} is now in the submitted queue.`,
-      at: now,
-      read: false,
-      route: "/beneficiary/requests",
-    };
-    const nextRequests = [request, ...requests];
-    if (!persist({ profile, requests: nextRequests, distributions, notifications: [notification, ...notifications] }, "Aid request submitted", `${request.reference} is awaiting review.`)) return null;
-    return request.reference;
-  }, [distributions, notifications, notify, persist, profile, requests]);
+    if (!meta) {
+      notify("error", "Request unavailable", "Beneficiary data has not finished loading. Please try again.");
+      return null;
+    }
+    try {
+      const created = await createAidRequest({ ...input, householdSize: profile.householdSize }, meta);
+      await reload(true);
+      notify("success", "Aid request submitted", `${created.reference} is awaiting review.`);
+      return created.reference;
+    } catch (reason) {
+      notify("error", "Could not submit your request", errorMessage(reason));
+      return null;
+    }
+  }, [meta, notify, profile, reload]);
 
-  const respondToRequest = useCallback((requestId: string, response: string, documents: AidDocument[]) => {
+  const respondToRequest = useCallback(async (requestId: string, response: string, documents: AidDocument[]) => {
     const request = requests.find((item) => item.id === requestId);
     if (!request || request.status !== "need_info") {
       notify("error", "Request cannot be updated", "Only requests currently asking for more information can receive an update.");
@@ -172,50 +181,38 @@ export function BeneficiaryProvider({ user, children }: { user: AuthUser; childr
       notify("error", "Add information before submitting", "Write a short response or attach a supporting document.");
       return false;
     }
-    const now = new Date().toISOString();
-    const note = [
-      response.trim(),
-      documents.length ? `${documents.length} supporting document${documents.length === 1 ? "" : "s"} added.` : "",
-    ].filter(Boolean).join(" ");
-    const updatedRequest: AidRequest = {
-      ...request,
-      documents: [...request.documents, ...documents],
-      decisionHistory: [...request.decisionHistory, {
-        id: `local-history-${Date.now()}`,
-        previousStatus: request.status,
-        newStatus: request.status,
-        admin: profile.fullName,
-        at: now,
-        decision: "Additional information submitted",
-        note,
-      }],
-    };
-    const updatedRequests = requests.map((item) => item.id === requestId ? updatedRequest : item);
-    const notification: BeneficiaryNotification = {
-      id: `local-notification-${Date.now()}`,
-      title: "Additional information submitted",
-      message: `Your response for ${request.reference} is saved and awaiting review.`,
-      at: now,
-      read: false,
-      route: `/beneficiary/requests?request=${encodeURIComponent(requestId)}`,
-    };
-    return persist({
-      profile,
-      requests: updatedRequests,
-      distributions,
-      notifications: [notification, ...notifications],
-    }, "Response submitted", "The request status remains Information Needed until Athar reviews your update.");
-  }, [distributions, notifications, notify, persist, profile, requests]);
+    if (!meta) {
+      notify("error", "Request unavailable", "Beneficiary data has not finished loading. Please try again.");
+      return false;
+    }
+    try {
+      await respondToAidRequest(requestId, response, documents, meta);
+      await reload(true);
+      notify("success", "Response submitted", "Your update is saved and awaiting review.");
+      return true;
+    } catch (reason) {
+      notify("error", "Could not submit your response", errorMessage(reason));
+      return false;
+    }
+  }, [meta, notify, reload, requests]);
 
-  const markNotificationRead = useCallback((id: string) => {
-    const next = notifications.map((item) => item.id === id ? { ...item, read: true } : item);
-    persist({ profile, requests, distributions, notifications: next }, "Notification updated", "Marked as read.");
-  }, [distributions, notifications, persist, profile, requests]);
+  const markNotificationRead = useCallback(async (id: string) => {
+    try {
+      await markBeneficiaryNotificationRead(id);
+      setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item));
+    } catch (reason) {
+      notify("error", "Could not update notification", errorMessage(reason));
+    }
+  }, [notify]);
 
-  const markAllNotificationsRead = useCallback(() => {
-    const next = notifications.map((item) => ({ ...item, read: true }));
-    persist({ profile, requests, distributions, notifications: next }, "Notifications updated", "All notifications are marked as read.");
-  }, [distributions, notifications, persist, profile, requests]);
+  const markAllNotificationsRead = useCallback(async () => {
+    try {
+      await markAllBeneficiaryNotificationsRead();
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })));
+    } catch (reason) {
+      notify("error", "Could not update notifications", errorMessage(reason));
+    }
+  }, [notify]);
 
   const dismissToast = useCallback((id: number) => {
     setToast((current) => current?.id === id ? null : current);
@@ -226,16 +223,25 @@ export function BeneficiaryProvider({ user, children }: { user: AuthUser; childr
     requests,
     distributions,
     notifications,
-    storageWarning: initial.warning,
+    preferences,
+    cities,
+    isLoading,
+    loadError,
     toast,
+    reload,
     updateProfile,
+    updatePreferences,
     submitRequest,
     respondToRequest,
     markNotificationRead,
     markAllNotificationsRead,
     notify,
     dismissToast,
-  }), [profile, requests, distributions, notifications, initial.warning, toast, updateProfile, submitRequest, respondToRequest, markNotificationRead, markAllNotificationsRead, notify, dismissToast]);
+  }), [
+    profile, requests, distributions, notifications, preferences, cities, isLoading, loadError, toast,
+    reload, updateProfile, updatePreferences, submitRequest, respondToRequest, markNotificationRead,
+    markAllNotificationsRead, notify, dismissToast,
+  ]);
 
   return <BeneficiaryContext.Provider value={value}>{children}</BeneficiaryContext.Provider>;
 }

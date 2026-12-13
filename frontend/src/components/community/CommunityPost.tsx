@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Flag, MessageSquare, Send } from "lucide-react";
+import { LoadingSpinner } from "../ui/LoadingSpinner";
 import type { CommunityPost as CommunityPostData } from "../../types/community";
 import PostActions from "./PostActions";
 import PostHeader from "./PostHeader";
@@ -101,9 +102,10 @@ export default function CommunityPost({
           <button
             type="submit"
             disabled={submittingReport}
+            aria-label={submittingReport ? "Submitting report" : undefined}
             className="cursor-pointer rounded-full bg-[#FF6B4A] px-4 py-2 text-xs font-semibold text-[#1a0a05] transition hover:brightness-105 disabled:opacity-60"
           >
-            {submittingReport ? "Sending..." : "Submit Report"}
+            {submittingReport ? <LoadingSpinner label="Submitting report" size="sm" /> : "Submit Report"}
           </button>
         </form>
       )}
@@ -135,10 +137,10 @@ export default function CommunityPost({
             <button
               type="submit"
               disabled={submittingComment}
+              aria-label={submittingComment ? "Posting comment" : undefined}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#5B4BDB] px-4 py-2 text-xs font-semibold text-white transition hover:brightness-110 disabled:opacity-60"
             >
-              <Send size={12} aria-hidden="true" />
-              <span>{submittingComment ? "Posting..." : "Post"}</span>
+              {submittingComment ? <LoadingSpinner label="Posting comment" size="sm" /> : <><Send size={12} aria-hidden="true" /><span>Post</span></>}
             </button>
           </form>
         </div>

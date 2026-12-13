@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Send } from "lucide-react";
+import { LoadingSpinner } from "../ui/LoadingSpinner";
 import { apiRequest } from "../../services/apiClient";
 import { useToast } from "../../context/ToastContext";
 
@@ -163,10 +164,10 @@ export default function ContactMessageForm() {
       <button
         type="submit"
         disabled={sending}
+        aria-label={sending ? "Sending message" : undefined}
         className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-[#FF6B4A] px-7 py-3.5 text-sm font-semibold text-[#1a0a05] transition hover:brightness-105 disabled:opacity-60 focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#5B4BDB]"
       >
-        <Send size={15} aria-hidden="true" />
-        <span>{sending ? "Sending message..." : "Send message"}</span>
+        {sending ? <LoadingSpinner label="Sending message" size="sm" /> : <><Send size={15} aria-hidden="true" /><span>Send message</span></>}
       </button>
     </form>
   );

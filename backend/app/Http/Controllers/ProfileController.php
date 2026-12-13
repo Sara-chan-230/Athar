@@ -64,12 +64,17 @@ class ProfileController extends Controller
 
     public function submitVolunteer(Request $request): JsonResponse
     {
-        $request->merge(['submit' => $request->boolean('submit', true)]);
+        $isSubmitting = $request->boolean('submit', true);
+        $request->merge(['submit' => $isSubmitting]);
+        $requiredListRules = $isSubmitting
+            ? ['required', 'array', 'min:1']
+            : ['sometimes', 'array'];
         $data = $request->validate([
             'submit' => ['required', 'boolean'],
             'date_of_birth' => ['required_if:submit,true', 'nullable', 'date', 'before_or_equal:18 years ago'],
             'gender' => ['sometimes', 'nullable', 'string', 'max:30'],
-            'city_id' => ['required_if:submit,true', 'nullable', 'integer', 'exists:cities,id'],
+            'city' => [$isSubmitting ? 'required' : 'sometimes', 'nullable', 'string', 'max:100'],
+            'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
             'address' => ['sometimes', 'nullable', 'string'],
             'blood_type' => ['sometimes', 'nullable', 'string', 'max:10'],
             'emergency_contact_name' => ['required_if:submit,true', 'nullable', 'string', 'max:255'],
@@ -81,15 +86,15 @@ class ProfileController extends Controller
             'has_experience' => ['required_if:submit,true', 'boolean'],
             'experience_description' => ['sometimes', 'nullable', 'string'],
             'availability' => ['required_if:submit,true', 'nullable', 'in:weekdays,weekends,both'],
-            'preferred_time_slots' => ['required_if:submit,true', 'array', 'min:1'],
+            'preferred_time_slots' => $requiredListRules,
             'preferred_time_slots.*' => ['string', 'max:40'],
             'preferred_locations' => ['sometimes', 'nullable', 'string'],
-            'preferred_categories' => ['required_if:submit,true', 'array', 'min:1'],
+            'preferred_categories' => $requiredListRules,
             'preferred_categories.*' => ['string', 'max:100'],
             'other_category' => ['sometimes', 'nullable', 'string'],
-            'languages' => ['required_if:submit,true', 'array', 'min:1'],
+            'languages' => $requiredListRules,
             'languages.*' => ['string', 'max:100'],
-            'skills' => ['required_if:submit,true', 'array', 'min:1'],
+            'skills' => $requiredListRules,
             'skills.*' => ['string', 'max:100'],
             'other_skill' => ['sometimes', 'nullable', 'string'],
             'other_language' => ['sometimes', 'nullable', 'string'],
@@ -148,6 +153,8 @@ class ProfileController extends Controller
     public function updateBeneficiary(Request $request): JsonResponse
     {
         $data = $request->validate([
+            'name' => ['sometimes', 'string', 'max:255'],
+            'phone' => ['sometimes', 'nullable', 'string', 'max:30'],
             'city_id' => ['sometimes', 'nullable', 'integer', 'exists:cities,id'],
             'address' => ['sometimes', 'string', 'max:255'],
             'household_size' => ['sometimes', 'integer', 'min:1'],
@@ -155,6 +162,17 @@ class ProfileController extends Controller
         ]);
 
         return response()->json($this->profileService->updateBeneficiary($request->user(), $data));
+    }
+
+    public function updateBeneficiaryPreferences(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'requestUpdates' => ['required', 'boolean'],
+            'distributionUpdates' => ['required', 'boolean'],
+            'communityUpdates' => ['required', 'boolean'],
+        ]);
+
+        return response()->json($this->profileService->updateBeneficiaryPreferences($request->user(), $data));
     }
 
     public function updateDistributor(Request $request): JsonResponse

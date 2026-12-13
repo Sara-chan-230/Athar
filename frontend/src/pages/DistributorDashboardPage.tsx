@@ -11,6 +11,7 @@ import {
   Truck,
 } from "lucide-react";
 import Header from "../components/ui/Header";
+import { LoadingSpinner, PageLoader } from "../components/ui/LoadingSpinner";
 import { useAuthUser } from "../hooks/useAuthUser";
 import { clearAuthUser, persistAuthUser } from "../services/authService";
 import { apiRequest } from "../services/apiClient";
@@ -287,9 +288,7 @@ export default function DistributorDashboardPage({
         </div>
 
         {loading ? (
-          <div className="mt-8 rounded-[24px] border border-[#12102B]/10 bg-white p-12 text-center text-sm text-[#5d5780]">
-            Fetching your assigned field dispatches...
-          </div>
+          <PageLoader label="Loading assigned field dispatches" className="mt-8 min-h-48 rounded-[24px] border border-[#12102B]/10 bg-white p-12" />
         ) : tab === "queue" ? (
           <div className="mt-6 grid gap-6 md:grid-cols-2">
             {dispatches.length === 0 ? (
@@ -483,9 +482,10 @@ export default function DistributorDashboardPage({
             <button
               type="submit"
               disabled={savingProfile}
+              aria-label={savingProfile ? "Saving profile" : undefined}
               className="cursor-pointer rounded-full bg-[#FF6B4A] px-7 py-3 text-xs font-semibold text-[#1a0a05]"
             >
-              {savingProfile ? "Saving..." : "Save Profile"}
+              {savingProfile ? <LoadingSpinner label="Saving profile" size="sm" /> : "Save Profile"}
             </button>
           </form>
         )}
